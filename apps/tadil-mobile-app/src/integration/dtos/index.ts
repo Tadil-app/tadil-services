@@ -179,9 +179,16 @@ export interface DisplayOrderDTO {
   items: DisplayOrderItemDTO[];
   customItems: DisplayCustomOrderItemDTO[];
   address?: DisplayAddressDto;
-  /** Courier orders only: the assigned tailor, the other end of the trip. */
+  /** Assigned tailor (customer + courier order views). */
   tailorName?: string | null;
+  tailorPhone?: string | null;
   tailorAddress?: DisplayAddressDto | null;
+  /** Outbound courier (customer → tailor). */
+  courierName?: string | null;
+  courierPhone?: string | null;
+  /** Return courier (tailor → customer). */
+  returnCourierName?: string | null;
+  returnCourierPhone?: string | null;
   history: OrderStatusHistoryDTO[];
   /** Présent seulement pour les numéros de revue App Store. */
   cashOnDelivery?: boolean;

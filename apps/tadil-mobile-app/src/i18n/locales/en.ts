@@ -294,6 +294,11 @@ export const en = {
       confirmReceipt: "Confirm Receipt from Courier",
       confirmReceiptSuccess: "Receipt confirmed. Order is now complete!",
       confirmReceiptError: "Failed to confirm receipt. Please try again.",
+      contact: {
+        tailor: "Your tailor",
+        courier: "Your driver",
+        call: "Call",
+      },
     },
   },
   checkout: {

@@ -295,6 +295,11 @@ export const ar = {
       confirmReceipt: "تأكيد استلام الطلب من المندوب",
       confirmReceiptSuccess: "تم تأكيد الاستلام. الطلب مكتمل الآن!",
       confirmReceiptError: "فشل تأكيد الاستلام. يرجى المحاولة مرة أخرى.",
+      contact: {
+        tailor: "الخياط",
+        courier: "السائق",
+        call: "اتصال",
+      },
     },
   },
   checkout: {
