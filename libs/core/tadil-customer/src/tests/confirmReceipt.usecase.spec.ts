@@ -13,10 +13,11 @@ describe('ConfirmReceiptUseCase', () => {
   };
 
   const settings = {
-    freeDeliveryThreshold: 300,
+    freeDeliveryThreshold: 0,
     courierBasePayout: 7.5,
-    tailorCommissionRate: 10,
-    courierCommissionRate: 6.5,
+    tailorCommissionRate: 60,
+    tadilCommissionRate: 27,
+    courierCommissionRate: 13,
   };
 
   let customerRepository: jest.Mocked<CustomerRepository>;
@@ -50,9 +51,9 @@ describe('ConfirmReceiptUseCase', () => {
     expect(customerRepository.confirmReceipt).toHaveBeenCalledWith('customer-1', 'order-1');
     expect(creditOrderEarning.execute).toHaveBeenCalledTimes(3);
     const paid = creditOrderEarning.execute.mock.calls.map(([c]) => [c.userId, c.amount]);
-    // Tailor: 10% of the 200 items (the fee is not theirs). Drivers: 7.5 per trip.
+    // Tailor: 60% of the 200 items (the fee is not theirs). Drivers: 7.5 per trip.
     expect(paid).toEqual([
-      ['tailor-1', 20],
+      ['tailor-1', 120],
       ['courier-1', 7.5],
       ['courier-2', 7.5],
     ]);

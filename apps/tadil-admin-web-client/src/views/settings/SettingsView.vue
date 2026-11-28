@@ -50,6 +50,10 @@
         </label>
 
         <p class="rounded-lg bg-muted px-3 py-2 text-sm">
+          {{ $t('platformSettings.ratesSum', { sum: ratesSum }) }}
+        </p>
+
+        <p class="rounded-lg bg-muted px-3 py-2 text-sm">
           {{ $t('platformSettings.example', { total: EXAMPLE_TOTAL, fee: exampleFee }) }}
         </p>
 
@@ -73,43 +77,59 @@ import { Settings } from 'lucide-vue-next';
 import { authHttp, can } from '@/auth';
 
 type Key =
-  | 'freeDeliveryThreshold'
   | 'courierBasePayout'
   | 'tailorCommissionRate'
+  | 'tadilCommissionRate'
   | 'courierCommissionRate';
 
 const fields: { key: Key; percent?: boolean }[] = [
-  { key: 'freeDeliveryThreshold' },
   { key: 'courierBasePayout' },
   { key: 'tailorCommissionRate', percent: true },
+  { key: 'tadilCommissionRate', percent: true },
   { key: 'courierCommissionRate', percent: true },
 ];
 
 const EXAMPLE_TOTAL = 100;
+const DEFAULTS: Record<Key, number> = {
+  courierBasePayout: 7.5,
+  tailorCommissionRate: 60,
+  tadilCommissionRate: 27,
+  courierCommissionRate: 13,
+};
 const canEdit = can('settings.update');
-const form = reactive<Record<Key, number>>({
-  freeDeliveryThreshold: 0,
-  courierBasePayout: 0,
-  tailorCommissionRate: 0,
-  courierCommissionRate: 0,
-});
+const form = reactive<Record<Key, number>>({ ...DEFAULTS });
+const freeDeliveryThreshold = ref(0);
 const loading = ref(false);
 const saved = ref(false);
 const message = ref('');
 
-// Display only: the API computes the real fee (platformSettings.model.ts).
+const num = (v: unknown, fallback = 0) =>
+  typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+
+const ratesSum = computed(
+  () =>
+    Math.round(
+      (num(form.tailorCommissionRate) +
+        num(form.tadilCommissionRate) +
+        num(form.courierCommissionRate)) *
+        100
+    ) / 100
+);
+
+// Display only: mirrors transportationFee in platformSettings.model.ts.
 const exampleFee = computed(() => {
-  if (form.freeDeliveryThreshold > 0 && EXAMPLE_TOTAL >= form.freeDeliveryThreshold) return 0;
-  const fee =
-    form.courierBasePayout * 2 - (EXAMPLE_TOTAL * form.courierCommissionRate * 2) / 100;
-  return Math.max(0, Math.round(fee * 100) / 100);
+  const funding =
+    Math.round((EXAMPLE_TOTAL * num(form.courierCommissionRate)) / 100 * 100) / 100;
+  const courierPay = Math.round(num(form.courierBasePayout) * 2 * 100) / 100;
+  return Math.max(0, Math.round((courierPay - funding) * 100) / 100);
 });
 
 onMounted(async () => {
   loading.value = true;
   try {
     const { data } = await authHttp.get('/api/settings');
-    for (const { key } of fields) form[key] = data[key];
+    for (const { key } of fields) form[key] = num(data?.[key], DEFAULTS[key]);
+    freeDeliveryThreshold.value = num(data?.freeDeliveryThreshold, 0);
   } catch {
     message.value = 'platformSettings.loadFailed';
   } finally {
@@ -119,18 +139,22 @@ onMounted(async () => {
 
 const submit = async () => {
   saved.value = false;
+  for (const { key } of fields) form[key] = num(form[key], DEFAULTS[key]);
   const valid = fields.every(({ key, percent }) => {
     const v = form[key];
-    return typeof v === 'number' && Number.isFinite(v) && v >= 0 && (!percent || v <= 100);
+    return Number.isFinite(v) && v >= 0 && (!percent || v <= 100);
   });
-  if (!valid) {
+  if (!valid || Math.abs(ratesSum.value - 100) > 1e-6) {
     message.value = 'platformSettings.invalid';
     return;
   }
   loading.value = true;
   message.value = '';
   try {
-    await authHttp.put('/api/settings', { ...form });
+    await authHttp.put('/api/settings', {
+      ...form,
+      freeDeliveryThreshold: freeDeliveryThreshold.value,
+    });
     saved.value = true;
     message.value = 'platformSettings.saved';
   } catch {

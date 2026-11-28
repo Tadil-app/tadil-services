@@ -458,16 +458,19 @@ model Transaction {
 }
 
 /// Admin-set money rules. A single row, id 1.
+/// Ratios match Tadil_Financial_Formulas: tailor + tadil + delivery = 100%.
 model PlatformSettings {
     id                    Int   @id @default(1)
-    /// Orders whose items reach this total ship free. 0 = not set.
+    /// Legacy. Fee is free when delivery funding covers both trips; this is unused.
     freeDeliveryThreshold Float @default(0)
     /// Paid to the driver for each trip (pickup or return).
     courierBasePayout     Float @default(7.5)
     /// Tailor's share of the items total, in %.
-    tailorCommissionRate  Float @default(10)
-    /// Delivery subsidy: share of the items total, in % per trip, that offsets the fee.
-    courierCommissionRate Float @default(6.5)
+    tailorCommissionRate  Float @default(60)
+    /// Tadil's base share of the items total, in %.
+    tadilCommissionRate   Float @default(27)
+    /// Delivery funding: share of the items total (both trips), in %.
+    courierCommissionRate Float @default(13)
 
     @@map("platform-settings")
 }
