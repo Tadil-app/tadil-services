@@ -1,11 +1,14 @@
 import { BadRequestException, Body, Controller, Get, Put } from '@nestjs/common';
 import { ApiProperty, ApiTags } from '@nestjs/swagger';
 import type { PlatformSettings } from '@tadil-common';
+import { ratesSumTo100 } from '@tadil-common';
 import { DataReader, getPlatformSettings } from '@tadil-database';
 import { RequirePermissions } from './auth/decorators/permissions.decorator';
 
 export class PlatformSettingsDTO implements PlatformSettings {
-  @ApiProperty({ description: 'Items total (SAR) from which delivery is free' })
+  @ApiProperty({
+    description: 'Legacy field; ignored by fee math (free delivery is emergent)',
+  })
   freeDeliveryThreshold!: number;
 
   @ApiProperty({ description: 'Paid to the driver per trip (SAR)' })
@@ -14,7 +17,13 @@ export class PlatformSettingsDTO implements PlatformSettings {
   @ApiProperty({ description: "Tailor's share of the items total (%)" })
   tailorCommissionRate!: number;
 
-  @ApiProperty({ description: 'Share of the items total per trip that offsets the delivery fee (%)' })
+  @ApiProperty({ description: "Tadil's base share of the items total (%)" })
+  tadilCommissionRate!: number;
+
+  @ApiProperty({
+    description:
+      'Share of the items total reserved to fund delivery for both trips (%)',
+  })
   courierCommissionRate!: number;
 }
 
@@ -39,16 +48,23 @@ export class SettingsController {
       !amount(dto?.freeDeliveryThreshold) ||
       !amount(dto?.courierBasePayout) ||
       !amount(dto?.tailorCommissionRate, 100) ||
+      !amount(dto?.tadilCommissionRate, 100) ||
       !amount(dto?.courierCommissionRate, 100)
     ) {
       throw new BadRequestException(
         'Amounts must be numbers of 0 or more, and percentages between 0 and 100'
       );
     }
+    if (!ratesSumTo100(dto)) {
+      throw new BadRequestException(
+        'Tailor, Tadil and delivery rates must sum to 100%'
+      );
+    }
     const data = {
       freeDeliveryThreshold: dto.freeDeliveryThreshold,
       courierBasePayout: dto.courierBasePayout,
       tailorCommissionRate: dto.tailorCommissionRate,
+      tadilCommissionRate: dto.tadilCommissionRate,
       courierCommissionRate: dto.courierCommissionRate,
     };
     await this._dataReader.queries.platformSettings.upsert({
