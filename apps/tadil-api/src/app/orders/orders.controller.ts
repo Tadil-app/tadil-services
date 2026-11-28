@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Param, Body, Query, NotFoundException } from '@nestjs/common';
 import { ApiOkResponse, ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
-import { DataReader } from '@tadil-database';
+import { orderMoneyBreakdown } from '@tadil-common';
+import { DataReader, getPlatformSettings } from '@tadil-database';
 import { AssignTailorManuallyUseCase } from '@tadil-orders';
 import { PaginatedOrdersDto } from './dtos/paginatedOrders.dto';
 import { DisplayOrderDetailsDto, DisplayExtraSnapshotDTO } from './dtos/displayOrderDetails.dto';
@@ -162,12 +163,28 @@ export class OrdersController {
     }
 
     const baseUrl = process.env.TADIL_API || `http://localhost:${environment.apiPort}`;
+    const settings = await getPlatformSettings(this._dataReader.queries);
+    const deliveryFee = order.deliveryFee ?? 0;
+    const itemsTotal = Math.round((order.totalPrice - deliveryFee) * 100) / 100;
+    const breakdown = orderMoneyBreakdown(
+      itemsTotal,
+      settings,
+      order.assignedTailor?.commissionRate
+    );
+    const moneyDistribution = {
+      ...breakdown,
+      // Prefer the fee locked on the order over a recomputed live fee.
+      customerDeliveryFee: deliveryFee,
+      customerTotal: order.totalPrice,
+    };
 
     return {
       id: order.id,
       reference: order.reference,
       date: order.date.toISOString(),
       totalPrice: order.totalPrice,
+      deliveryFee,
+      moneyDistribution,
       status: order.status,
       customerId: order.customerId,
       assignedTailorId: order.assignedTailorId ?? undefined,

@@ -44,6 +44,8 @@ describe('orderMoneyBreakdown', () => {
       tailor: 60,
       tadil: 27,
       deliveryFunding: 13,
+      courierPickup: 7.5,
+      courierReturn: 7.5,
       courierPay: 15,
       customerDeliveryFee: 2,
       deliverySurplus: 0,
