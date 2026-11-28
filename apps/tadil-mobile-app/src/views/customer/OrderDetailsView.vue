@@ -83,9 +83,11 @@
           </IonCard>
         </IonCard>
 
-        <!-- Contact: tailor or driver, depending on order status -->
-        <div v-if="contactPerson" class="px-4">
+        <!-- Contact + chat: contact sits immediately above the chat title -->
+        <div v-if="contactPerson || hasAnyChat" class="px-4 pb-10 space-y-4">
           <div
+            v-if="contactPerson"
+            data-testid="order-contact-card"
             class="p-4 rounded-3xl bg-item text-main border border-main/5 shadow-sm flex items-center justify-between gap-3"
           >
             <div class="min-w-0 flex items-center gap-3">
@@ -122,28 +124,30 @@
               <IonIcon slot="icon-only" :icon="callOutline" />
             </IonButton>
           </div>
-        </div>
 
-        <!-- Chat Section -->
-        <div v-if="hasAnyChat" class="px-4 pb-10">
-          <h3 class="text-lg font-bold mb-3 px-2 text-main">{{ $t('chat.title') }}</h3>
+          <template v-if="hasAnyChat">
+            <h3 class="text-lg font-bold px-2 text-main">{{ $t('chat.title') }}</h3>
 
-          <IonSegment
-            v-if="showChatSegment"
-            v-model="selectedChatChannel"
-            class="mb-4 bg-item rounded-2xl p-1 border border-main/5"
-          >
-            <IonSegmentButton value="TAILOR" class="rounded-xl">
-              <IonLabel>{{ $t('chat.channels.tailor') }}</IonLabel>
-            </IonSegmentButton>
-            <IonSegmentButton value="COURIER" class="rounded-xl">
-              <IonLabel>{{ $t('chat.channels.courier') }}</IonLabel>
-            </IonSegmentButton>
-          </IonSegment>
+            <IonSegment
+              v-if="showChatSegment"
+              v-model="selectedChatChannel"
+              class="bg-item rounded-2xl p-1 border border-main/5"
+            >
+              <IonSegmentButton value="TAILOR" class="rounded-xl">
+                <IonLabel>{{ $t('chat.channels.tailor') }}</IonLabel>
+              </IonSegmentButton>
+              <IonSegmentButton value="COURIER" class="rounded-xl">
+                <IonLabel>{{ $t('chat.channels.courier') }}</IonLabel>
+              </IonSegmentButton>
+            </IonSegment>
 
-          <div v-if="activeChatChannel" class="h-125 border border-main/5 rounded-3xl overflow-hidden shadow-sm bg-item">
-            <Chat :key="order.id + activeChatChannel" :order-id="order.id" :channel="activeChatChannel" />
-          </div>
+            <div
+              v-if="activeChatChannel"
+              class="h-125 border border-main/5 rounded-3xl overflow-hidden shadow-sm bg-item"
+            >
+              <Chat :key="order.id + activeChatChannel" :order-id="order.id" :channel="activeChatChannel" />
+            </div>
+          </template>
         </div>
 
         <!-- Action Button: Confirm Receipt from Return Courier -->
