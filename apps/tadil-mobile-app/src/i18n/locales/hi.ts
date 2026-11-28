@@ -174,6 +174,12 @@ export const hi = {
       title: "पसंद",
       language: "भाषा",
     },
+    support: {
+      title: "सहायता और कानूनी",
+      contactUs: "हमसे संपर्क करें",
+      privacy: "गोपनीयता नीति",
+      terms: "उपयोग की शर्तें",
+    },
     identity: {
       title: "पहचान",
       logAsTailor: "दर्जी के रूप में लॉगिन करें",

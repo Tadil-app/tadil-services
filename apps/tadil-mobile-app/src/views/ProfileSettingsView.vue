@@ -88,6 +88,29 @@
         </IonCard>
 
         <IonCard class="ion-padding">
+          <IonLabel class="font-bold">
+            {{ $t("profileSettings.support.title") }}
+          </IonLabel>
+          <IonList lines="none">
+            <IonItem button :detail="true" @click="openWhatsApp">
+              <MessageCircle aria-hidden="true" slot="start" class="me-2" />
+              <IonLabel>
+                <h2>{{ $t("profileSettings.support.contactUs") }}</h2>
+                <p dir="ltr">{{ supportWhatsAppDisplay }}</p>
+              </IonLabel>
+            </IonItem>
+            <IonItem button :detail="true" @click="openPrivacyPolicy">
+              <Shield aria-hidden="true" slot="start" class="me-2" />
+              <IonLabel>{{ $t("profileSettings.support.privacy") }}</IonLabel>
+            </IonItem>
+            <IonItem button :detail="true" @click="openTermsOfUse">
+              <FileText aria-hidden="true" slot="start" class="me-2" />
+              <IonLabel>{{ $t("profileSettings.support.terms") }}</IonLabel>
+            </IonItem>
+          </IonList>
+        </IonCard>
+
+        <IonCard class="ion-padding">
           <IonList lines="none">
             <IonItem button :detail="false" @click="authStore.logout">
               <LogOut aria-hidden="true" class="me-2" slot="start" />
@@ -124,16 +147,26 @@ import {
 } from "@ionic/vue";
 import {
   CircleUserRound,
+  FileText,
   Languages,
   LogOut,
+  MessageCircle,
   Plus,
   MapPin,
   Settings2,
+  Shield,
   Trash2,
 } from "lucide-vue-next";
 import { SecondaryHeader } from "@/components";
 import { onMounted, ref, computed } from "vue";
 import { useI18n } from "vue-i18n";
+import {
+  openExternalUrl,
+  PRIVACY_POLICY_URL,
+  SUPPORT_WHATSAPP_DISPLAY,
+  supportWhatsAppUrl,
+  TERMS_OF_USE_URL,
+} from "@/utils";
 import UpdateProfileModal from "./auth/components/UpdateProfileModal.vue";
 import AddressModal from "./profile/components/AddressModal.vue";
 
@@ -145,10 +178,23 @@ const authStore = useAuthStore();
 const { cityName, districtName, streetName } = useLocalizedAddress();
 
 const isReady = ref(false);
+const supportWhatsAppDisplay = SUPPORT_WHATSAPP_DISPLAY;
 
 // Only customers manage addresses in the app. Couriers/tailors get their
 // single address from an admin and can only view it here.
 const canAddAddress = computed(() => authStore.userRole === 'customer');
+
+function openWhatsApp() {
+  void openExternalUrl(supportWhatsAppUrl());
+}
+
+function openPrivacyPolicy() {
+  void openExternalUrl(PRIVACY_POLICY_URL);
+}
+
+function openTermsOfUse() {
+  void openExternalUrl(TERMS_OF_USE_URL);
+}
 
 async function confirmDeleteAccount() {
   const alert = await alertController.create({

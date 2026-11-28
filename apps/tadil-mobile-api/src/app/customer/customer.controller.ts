@@ -47,6 +47,7 @@ import { ConfirmReceiptUseCase } from '@tadil-customer';
 import { CreateOrderUseCase, ConfirmPaymentUseCase, ReconcilePendingOrderUseCase, OrdersRepository } from '@tadil-orders';
 import { AuthGuard } from '../auth/auth.guard';
 import { isAppleReviewPhone } from './apple-review-phones';
+import { isCheckoutPaymentBypassEnabled } from './checkout-payment-bypass';
 import { OrderNotifier } from '@tadil-notifications';
 import { fileIdFromLink, signedFileUrl } from '../common/files/file.link';
 
@@ -105,7 +106,9 @@ export class CustomerController {
       settings: await getPlatformSettings(this._dataReader.queries),
     });
 
-    if (!isAppleReviewPhone(req.user?.phone)) {
+    const skipPayment =
+      isAppleReviewPhone(req.user?.phone) || isCheckoutPaymentBypassEnabled();
+    if (!skipPayment) {
       return order;
     }
 

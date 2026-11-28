@@ -43,6 +43,11 @@ const transaction = () => ({
     update: jest.fn(),
     updateMany: jest.fn(),
   },
+  staffTrustedDevice: {
+    create: jest.fn(),
+    findUnique: jest.fn(),
+    updateMany: jest.fn(),
+  },
   staffAudit: { create: jest.fn() },
   staffLoginThrottle: {
     updateMany: jest.fn(),
@@ -168,6 +173,12 @@ describe('AuthService', () => {
         data: expect.objectContaining({ usedAt: expect.any(Date) }),
       })
     );
+    expect(db.tx.staffTrustedDevice.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { accountId: 'account', revokedAt: null },
+        data: expect.objectContaining({ revokedAt: expect.any(Date) }),
+      })
+    );
     expect(db.tx.staffAudit.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ action: 'password.changed' }),
@@ -244,12 +255,71 @@ describe('AuthService', () => {
         user: expect.objectContaining({ email: account.email }),
       })
     );
+    expect(result.deviceToken).toBeUndefined();
     expect(db.tx.staffSession.create).toHaveBeenCalled();
+    expect(db.tx.staffTrustedDevice.create).not.toHaveBeenCalled();
 
     db.tx.staffMfaChallenge.updateMany.mockResolvedValue({ count: 0 });
     await expect(service.verifyMfa(token, code)).rejects.toBeInstanceOf(
       UnauthorizedException
     );
+  });
+
+  it('issues a trusted device when rememberMe is set on MFA verify', async () => {
+    const db = database();
+    const token = 'd'.repeat(43);
+    const code = '654321';
+    db.tx.staffMfaChallenge.findUnique.mockResolvedValue({
+      id: 'challenge',
+      accountId: account.id,
+      otpHash: otpDigest(code),
+      attempts: 0,
+      usedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      account,
+    });
+    db.tx.staffMfaChallenge.updateMany.mockResolvedValue({ count: 1 });
+    const service = new AuthService(db as any, mail() as any);
+
+    const result = await service.verifyMfa(token, code, 'unknown', true);
+    expect(result.deviceToken).toEqual(expect.stringMatching(/^[\w-]{43}$/));
+    expect(db.tx.staffTrustedDevice.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ accountId: account.id }),
+      })
+    );
+  });
+
+  it('skips MFA when a valid trusted device cookie is presented', async () => {
+    const db = database();
+    const mailer = mail();
+    const deviceToken = 'e'.repeat(43);
+    db.staffAccount.findUnique.mockResolvedValue(account);
+    db.tx.staffAccount.findUnique.mockResolvedValue(account);
+    db.tx.staffTrustedDevice.findUnique.mockResolvedValue({
+      id: 'device',
+      accountId: account.id,
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    const service = new AuthService(db as any, mailer as any);
+
+    const result = await service.login(
+      account.email,
+      'Strong-password1!',
+      'unknown',
+      deviceToken
+    );
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        token: expect.any(String),
+        user: expect.objectContaining({ email: account.email }),
+      })
+    );
+    expect(mailer.sendLoginOtp).not.toHaveBeenCalled();
+    expect(db.tx.staffMfaChallenge.create).not.toHaveBeenCalled();
+    expect(db.tx.staffSession.create).toHaveBeenCalled();
   });
 
   it('rejects expired OTP and wrong codes with attempt limits', async () => {

@@ -175,6 +175,12 @@ export const bn = {
       title: "পছন্দসমূহ",
       language: "ভাষা",
     },
+    support: {
+      title: "সাহায্য ও আইনি",
+      contactUs: "যোগাযোগ করুন",
+      privacy: "গোপনীয়তা নীতি",
+      terms: "ব্যবহারের শর্তাবলী",
+    },
     identity: {
       title: "পরিচয়",
       logAsTailor: "দর্জি হিসেবে লগইন করুন",

@@ -203,6 +203,7 @@ import { useLocalizedAddress } from '@/composables';
 import { onBeforeRouteLeave, useRouter } from 'vue-router';
 import { Check, MapPin, ShoppingBag } from 'lucide-vue-next';
 import { isAppleReviewPhone } from '@/utils/appleReviewPhones';
+import { isCheckoutPaymentBypassEnabled } from '@/utils/checkoutPaymentBypass';
 import { DisplayOrderDTO } from '@/integration/dtos';
 import { useI18n } from 'vue-i18n';
 import { Preferences } from '@capacitor/preferences';
@@ -274,8 +275,10 @@ function resetCheckout() {
   googlePayBusy.value = false;
 }
 
-const paysCashOnDelivery = computed(() =>
-  isAppleReviewPhone(authStore.userInfo?.phone)
+const paysCashOnDelivery = computed(
+  () =>
+    isAppleReviewPhone(authStore.userInfo?.phone) ||
+    isCheckoutPaymentBypassEnabled()
 );
 
 function formatAmount(value: number | undefined | null): string {

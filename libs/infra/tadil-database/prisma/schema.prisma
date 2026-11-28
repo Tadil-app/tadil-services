@@ -499,7 +499,20 @@ model StaffAccount {
     sessions     StaffSession[]
     tokens       StaffToken[]
     mfaChallenges StaffMfaChallenge[]
+    trustedDevices StaffTrustedDevice[]
     audits       StaffAudit[]       @relation("staff-audit-actor")
+}
+
+model StaffTrustedDevice {
+    id        String       @id @default(uuid())
+    tokenHash String       @unique
+    accountId String
+    account   StaffAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+    expiresAt DateTime
+    createdAt DateTime     @default(now())
+    revokedAt DateTime?
+
+    @@index([accountId])
 }
 
 model StaffMfaChallenge {

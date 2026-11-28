@@ -19,22 +19,36 @@ import {
 import { Public } from './decorators/public.decorator';
 import { PERMISSIONS } from './permissions';
 
-const cookieOptions = (httpOnly = true) => ({
+const TRUSTED_DEVICE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+const cookieOptions = (httpOnly = true, maxAge?: number) => ({
   httpOnly,
   sameSite: 'lax' as const,
   secure:
     process.env.NODE_ENV === 'production' ||
     process.env.STAFF_SESSION_SECURE === 'true',
   path: '/',
+  ...(maxAge === undefined ? {} : { maxAge }),
 });
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
   @Public() @Post('login') async login(
     @Req() request: Request,
-    @Body() body: any
+    @Body() body: any,
+    @Res({ passthrough: true }) response: Response
   ) {
-    return this.auth.login(body.email, body.password, request.ip);
+    const result = await this.auth.login(
+      body.email,
+      body.password,
+      request.ip,
+      request.cookies?.staff_device
+    );
+    if ('token' in result) {
+      response.cookie('staff_session', result.token, cookieOptions());
+      return result.user;
+    }
+    return result;
   }
   @Public() @Post('mfa/verify') async verifyMfa(
     @Req() request: Request,
@@ -44,9 +58,16 @@ export class AuthController {
     const result = await this.auth.verifyMfa(
       body.mfaToken,
       body.code,
-      request.ip
+      request.ip,
+      body.rememberMe
     );
     response.cookie('staff_session', result.token, cookieOptions());
+    if (result.deviceToken)
+      response.cookie(
+        'staff_device',
+        result.deviceToken,
+        cookieOptions(true, TRUSTED_DEVICE_MAX_AGE_MS)
+      );
     return result.user;
   }
   @Public() @Post('mfa/resend') async resendMfa(
