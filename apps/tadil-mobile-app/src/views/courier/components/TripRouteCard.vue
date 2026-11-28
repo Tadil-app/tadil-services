@@ -46,11 +46,21 @@
             </span>
           </div>
 
-          <p class="mt-1 font-bold flex items-center gap-1">
+          <p class="mt-1 font-bold flex items-center gap-1 min-w-0">
             <component :is="stop.role === 'customer' ? User : Scissors" class="w-4 h-4 text-primary shrink-0" />
             <span>{{ $t(`courier.trip.${stop.role}`) }}</span>
             <span v-if="stop.name" class="font-normal truncate">· {{ stop.name }}</span>
           </p>
+
+          <a
+            v-if="stop.phone"
+            :href="`tel:${stop.phone}`"
+            class="mt-1 inline-block text-sm text-primary font-semibold underline"
+            dir="ltr"
+            @click.prevent="callPhone(stop.phone)"
+          >
+            {{ stop.phone }}
+          </a>
 
           <div v-if="stop.address" class="mt-1 text-sm">
             <p class="font-medium">{{ cityName(stop.address) }}</p>
@@ -82,7 +92,7 @@
 import { computed } from "vue";
 import { IonButton, IonCard } from "@ionic/vue";
 import { ArrowRight, Flag, Navigation, Package, Scissors, User } from "lucide-vue-next";
-import { CourierTrip } from "@/utils";
+import { CourierTrip, openExternalUrl } from "@/utils";
 import { useLocalizedAddress, useTripNavigation } from "@/composables";
 
 const props = defineProps<{
@@ -99,4 +109,8 @@ const stops = computed(() => [
   { kind: "pickup" as const, ...props.trip.pickup, isNext: props.trip.nextStop === props.trip.pickup },
   { kind: "dropoff" as const, ...props.trip.dropoff, isNext: props.trip.nextStop === props.trip.dropoff },
 ]);
+
+function callPhone(phone: string) {
+  void openExternalUrl(`tel:${phone}`);
+}
 </script>

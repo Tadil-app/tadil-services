@@ -390,6 +390,10 @@ export const bn = {
       customerName: "গ্রাহকের নাম",
       confirmReceiptFromCourier: "কুরিয়ার থেকে রসিদ নিশ্চিত করুন",
       markWorkAsReady: "কাজটি প্রস্তুত হিসেবে চিহ্নিত করুন",
+      contact: {
+        courier: "আপনার ড্রাইভার",
+        call: "কল",
+      },
       alterations: {
         title: "পরিবর্তনসমূহ",
       },

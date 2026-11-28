@@ -389,6 +389,10 @@ export const hi = {
       customerName: "ग्राहक का नाम",
       confirmReceiptFromCourier: "कूरियर से रसीद की पुष्टि करें",
       markWorkAsReady: "कार्य को तैयार चिह्नित करें",
+      contact: {
+        courier: "आपका ड्राइवर",
+        call: "कॉल",
+      },
       alterations: {
         title: "बदलाव",
       },

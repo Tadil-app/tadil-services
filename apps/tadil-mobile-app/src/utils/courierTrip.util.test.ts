@@ -26,13 +26,20 @@ function order(status: string, extra: Partial<DisplayOrderDTO> = {}): DisplayOrd
 
 describe("getCourierTrip", () => {
   it("goes from the client to the tailor on the outbound leg", () => {
-    const trip = getCourierTrip(order(ORDER_STATUS.WAITING_FOR_PICKUP_FROM_CUSTOMER));
+    const trip = getCourierTrip(
+      order(ORDER_STATUS.WAITING_FOR_PICKUP_FROM_CUSTOMER, {
+        customerPhone: "0500000001",
+        tailorPhone: "0500000002",
+      }),
+    );
     expect(trip.direction).toBe("toTailor");
     expect(trip.stage).toBe("pickup");
     expect(trip.pickup.role).toBe("customer");
     expect(trip.pickup.address).toBe(customerAddress);
+    expect(trip.pickup.phone).toBe("0500000001");
     expect(trip.dropoff.role).toBe("tailor");
     expect(trip.dropoff.address).toBe(tailorAddress);
+    expect(trip.dropoff.phone).toBe("0500000002");
     expect(trip.nextStop?.role).toBe("customer");
   });
 

@@ -390,6 +390,10 @@ export const en = {
       customerName: "Customer Name",
       confirmReceiptFromCourier: "Confirm Receipt from Courier",
       markWorkAsReady: "Mark Work as Ready",
+      contact: {
+        courier: "Your driver",
+        call: "Call",
+      },
       alterations: {
         title: "Alterations",
       },
