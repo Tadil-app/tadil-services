@@ -151,7 +151,48 @@ export class ChatDto {
   updatedAt!: string;
 }
 
+/** How the order's money is split among intervenants (current platform rates). */
+export class OrderMoneyDistributionDto {
+  @ApiProperty({ description: 'Alteration items total (excludes delivery fee)' })
+  itemsTotal!: number;
+
+  @ApiProperty({ description: 'Customer pickup & delivery fee stored on the order' })
+  customerDeliveryFee!: number;
+
+  @ApiProperty({ description: 'What the customer pays (items + fee)' })
+  customerTotal!: number;
+
+  @ApiProperty({ description: 'Tailor payout from the items total' })
+  tailor!: number;
+
+  @ApiProperty({ description: "Tadil's share of the items (incl. rounding residual)" })
+  tadil!: number;
+
+  @ApiProperty({ description: 'Amount of the items reserved to fund delivery' })
+  deliveryFunding!: number;
+
+  @ApiProperty({ description: 'Courier payout for the pickup trip' })
+  courierPickup!: number;
+
+  @ApiProperty({ description: 'Courier payout for the return trip' })
+  courierReturn!: number;
+
+  @ApiProperty({ description: 'Both courier trips together' })
+  courierPay!: number;
+
+  @ApiProperty({
+    description: 'Excess delivery funding after covering courier pay (Tadil support balance)',
+  })
+  deliverySurplus!: number;
+}
+
 export class DisplayOrderDetailsDto extends DisplayOrderDto {
+  @ApiProperty({ description: 'Pickup & delivery fee charged to the customer' })
+  deliveryFee!: number;
+
+  @ApiProperty({ type: OrderMoneyDistributionDto })
+  moneyDistribution!: OrderMoneyDistributionDto;
+
   @ApiProperty({ type: DisplayOrderItemDTO, isArray: true })
   items!: DisplayOrderItemDTO[];
 

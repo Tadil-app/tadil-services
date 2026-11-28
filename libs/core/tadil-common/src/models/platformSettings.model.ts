@@ -62,14 +62,21 @@ export function tadilBaseShare(itemsTotal: number, s: PlatformSettings): number 
 /**
  * Full money split for an order's items total, matching Tadil_Financial_Formulas.
  * Rounding residual (items − tailor − tadil base − delivery funding) is added to Tadil.
+ * Pass `tailorOwnRate` when the assigned tailor has a personal commission.
  */
-export function orderMoneyBreakdown(itemsTotal: number, s: PlatformSettings) {
-  const tailor = tailorPayout(itemsTotal, null, s);
+export function orderMoneyBreakdown(
+  itemsTotal: number,
+  s: PlatformSettings,
+  tailorOwnRate?: number | null
+) {
+  const tailor = tailorPayout(itemsTotal, tailorOwnRate, s);
   const tadilBase = tadilBaseShare(itemsTotal, s);
   const funding = deliveryFunding(itemsTotal, s);
   const roundingResidual = round2(itemsTotal - (tailor + tadilBase + funding));
   const tadil = round2(tadilBase + roundingResidual);
-  const courierPay = courierTripsPayout(s);
+  const courierPickup = round2(s.courierBasePayout);
+  const courierReturn = round2(s.courierBasePayout);
+  const courierPay = round2(courierPickup + courierReturn);
   const fee = transportationFee(itemsTotal, s);
   const surplus = deliverySurplus(itemsTotal, s);
   return {
@@ -77,6 +84,8 @@ export function orderMoneyBreakdown(itemsTotal: number, s: PlatformSettings) {
     tailor,
     tadil,
     deliveryFunding: funding,
+    courierPickup,
+    courierReturn,
     courierPay,
     customerDeliveryFee: fee,
     deliverySurplus: surplus,

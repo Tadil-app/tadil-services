@@ -77,7 +77,22 @@ export interface ChatDto {
   updatedAt: string;
 }
 
+export interface OrderMoneyDistributionDto {
+  itemsTotal: number;
+  customerDeliveryFee: number;
+  customerTotal: number;
+  tailor: number;
+  tadil: number;
+  deliveryFunding: number;
+  courierPickup: number;
+  courierReturn: number;
+  courierPay: number;
+  deliverySurplus: number;
+}
+
 export interface DisplayOrderDetailsDto extends DisplayOrderDTO {
+  deliveryFee: number;
+  moneyDistribution: OrderMoneyDistributionDto;
   items: DisplayOrderItemDTO[];
   customItems: DisplayCustomOrderItemDTO[];
   chats: ChatDto[];

@@ -45,6 +45,34 @@
         </div>
       </div>
 
+      <!-- Money distribution -->
+      <section
+        v-if="selectedOrderDetails.moneyDistribution"
+        class="rounded-xl border border-border bg-muted/30 p-4"
+      >
+        <h3
+          class="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+        >
+          {{ $t("orders.details.moneyDistribution.title") }}
+        </h3>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            v-for="row in moneyRows"
+            :key="row.key"
+            class="flex items-center justify-between gap-3 rounded-lg bg-card px-3 py-2.5"
+          >
+            <span class="text-sm text-muted-foreground">{{ $t(row.label) }}</span>
+            <span class="font-semibold tabular-nums" :class="row.emphasis ? 'text-primary' : ''">
+              {{ formatMoney(row.amount) }}
+              {{ $t("common.currencies.ras") }}
+            </span>
+          </div>
+        </div>
+        <p class="mt-3 text-xs text-muted-foreground">
+          {{ $t("orders.details.moneyDistribution.hint") }}
+        </p>
+      </section>
+
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <!-- Left Column: Info & History -->
         <div class="space-y-6 lg:col-span-1">
@@ -310,7 +338,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { Modal } from "@/components";
 import { Loader2, User, Scissors, Truck, Mic, Calendar } from "lucide-vue-next";
 import { apiClient, type DisplayOrderDetailsDto } from "@/integration";
@@ -327,6 +355,53 @@ const props = defineProps<{
 
 const isLoadingDetails = ref(false);
 const selectedOrderDetails = ref<DisplayOrderDetailsDto | null>(null);
+
+const formatMoney = (n: number) =>
+  (Math.round(Number(n) * 100) / 100).toLocaleString(undefined, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+
+const moneyRows = computed(() => {
+  const d = selectedOrderDetails.value?.moneyDistribution;
+  if (!d) return [];
+  return [
+    { key: "items", label: "orders.details.moneyDistribution.itemsTotal", amount: d.itemsTotal },
+    {
+      key: "fee",
+      label: "orders.details.moneyDistribution.customerDeliveryFee",
+      amount: d.customerDeliveryFee,
+    },
+    {
+      key: "total",
+      label: "orders.details.moneyDistribution.customerTotal",
+      amount: d.customerTotal,
+      emphasis: true,
+    },
+    { key: "tailor", label: "orders.details.moneyDistribution.tailor", amount: d.tailor },
+    { key: "tadil", label: "orders.details.moneyDistribution.tadil", amount: d.tadil },
+    {
+      key: "funding",
+      label: "orders.details.moneyDistribution.deliveryFunding",
+      amount: d.deliveryFunding,
+    },
+    {
+      key: "pickup",
+      label: "orders.details.moneyDistribution.courierPickup",
+      amount: d.courierPickup,
+    },
+    {
+      key: "return",
+      label: "orders.details.moneyDistribution.courierReturn",
+      amount: d.courierReturn,
+    },
+    {
+      key: "surplus",
+      label: "orders.details.moneyDistribution.deliverySurplus",
+      amount: d.deliverySurplus,
+    },
+  ];
+});
 
 const fetchOrderDetails = async () => {
   if (!can("orders.read")) return;
