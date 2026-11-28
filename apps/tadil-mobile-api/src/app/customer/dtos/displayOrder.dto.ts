@@ -147,6 +147,21 @@ export class DisplayOrderDTO {
   assignedCourierId?: string;
   @ApiProperty({ required: false })
   assignedReturnCourierId?: string;
+  /** Assigned tailor display name (first + last). */
+  @ApiProperty({ required: false, nullable: true })
+  tailorName?: string | null;
+  @ApiProperty({ required: false, nullable: true })
+  tailorPhone?: string | null;
+  /** Outbound courier (customer → tailor). */
+  @ApiProperty({ required: false, nullable: true })
+  courierName?: string | null;
+  @ApiProperty({ required: false, nullable: true })
+  courierPhone?: string | null;
+  /** Return courier (tailor → customer). */
+  @ApiProperty({ required: false, nullable: true })
+  returnCourierName?: string | null;
+  @ApiProperty({ required: false, nullable: true })
+  returnCourierPhone?: string | null;
   @ApiProperty({ type: DisplayOrderItemDTO, isArray: true })
   items!: DisplayOrderItemDTO[];
   @ApiProperty({ type: DisplayCustomOrderItemDTO, isArray: true })

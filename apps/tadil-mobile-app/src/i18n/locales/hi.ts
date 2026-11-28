@@ -293,6 +293,11 @@ export const hi = {
       confirmReceipt: "कूरियर से रसीद की पुष्टि करें",
       confirmReceiptSuccess: "रसीद की पुष्टि हो गई। ऑर्डर अब पूरा हो गया है!",
       confirmReceiptError: "रसीद की पुष्टि करने में विफल। कृपया पुन: प्रयास करें।",
+      contact: {
+        tailor: "आपके दर्जी",
+        courier: "आपके ड्राइवर",
+        call: "कॉल करें",
+      },
     },
   },
   checkout: {

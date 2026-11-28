@@ -81,6 +81,9 @@ export class CustomerController {
       orderBy: { date: 'desc' },
       include: {
         customer: { select: { firstName: true, lastName: true } },
+        assignedTailor: { select: { firstName: true, lastName: true, phone: true } },
+        assignedCourier: { select: { firstName: true, lastName: true, phone: true } },
+        assignedReturnCourier: { select: { firstName: true, lastName: true, phone: true } },
         items: { include: { sections: { include: { alterations: { include: { informations: true } } } } } },
         customItems: { include: { alterations: { include: { informations: true } } } },
         history: { orderBy: { timestamp: 'desc' } },
@@ -343,9 +346,29 @@ export class CustomerController {
   }
 
   private _mapOrder(order: any): DisplayOrderDTO {
+    const {
+      assignedTailor,
+      assignedCourier,
+      assignedReturnCourier,
+      customer,
+      ...rest
+    } = order;
+
     return {
-      ...order,
-      customerName: `${order.customer.firstName} ${order.customer.lastName}`,
+      ...rest,
+      customerName: `${customer.firstName} ${customer.lastName}`,
+      tailorName: assignedTailor
+        ? `${assignedTailor.firstName} ${assignedTailor.lastName}`.trim()
+        : null,
+      tailorPhone: assignedTailor?.phone ?? null,
+      courierName: assignedCourier
+        ? `${assignedCourier.firstName} ${assignedCourier.lastName}`.trim()
+        : null,
+      courierPhone: assignedCourier?.phone ?? null,
+      returnCourierName: assignedReturnCourier
+        ? `${assignedReturnCourier.firstName} ${assignedReturnCourier.lastName}`.trim()
+        : null,
+      returnCourierPhone: assignedReturnCourier?.phone ?? null,
       items: order.items.map((item: any) => ({
         ...item,
         imageFileUrl: signedFileUrl(item.imageFileId),

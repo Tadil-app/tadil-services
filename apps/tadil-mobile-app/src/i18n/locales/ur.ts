@@ -292,6 +292,11 @@ export const ur = {
       confirmReceipt: "کوریئر سے وصولی کی تصدیق کریں",
       confirmReceiptSuccess: "وصولی کی تصدیق ہو گئی! آرڈر اب مکمل ہو گیا ہے!",
       confirmReceiptError: "وصولی کی تصدیق کرنے میں ناکام۔ براہ کرم دوبارہ کوشش کریں۔",
+      contact: {
+        tailor: "آپ کے درزی",
+        courier: "آپ کے ڈرائیور",
+        call: "کال کریں",
+      },
     },
   },
   checkout: {

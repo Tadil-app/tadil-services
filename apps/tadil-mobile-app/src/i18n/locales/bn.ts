@@ -294,6 +294,11 @@ export const bn = {
       confirmReceipt: "কুরিয়ার থেকে রসিদ নিশ্চিত করুন",
       confirmReceiptSuccess: "রসিদ নিশ্চিত করা হয়েছে। অর্ডার এখন সম্পন্ন!",
       confirmReceiptError: "রসিদ নিশ্চিত করতে ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+      contact: {
+        tailor: "আপনার দর্জি",
+        courier: "আপনার ড্রাইভার",
+        call: "কল করুন",
+      },
     },
   },
   checkout: {
