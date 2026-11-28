@@ -15,7 +15,18 @@
               <p class="font-light">{{ $t("tailor.orderDetails.referenceLabel") }}</p>
               <p class="font-semibold text-lg">#{{ order.reference }}</p>
               <p class="mt-4 font-light">{{ $t("tailor.orderDetails.customerName") }}</p>
-              <p class="font-semibold">{{ order.customerName }}</p>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p class="font-semibold">{{ order.customerName }}</p>
+                <a
+                  v-if="customerPhone"
+                  :href="`tel:${customerPhone}`"
+                  class="text-sm text-primary font-semibold underline"
+                  dir="ltr"
+                  @click.prevent="callCustomer(customerPhone)"
+                >
+                  {{ customerPhone }}
+                </a>
+              </div>
               <p class="mt-4 font-light">{{ formatDate(order.date) }}</p>
               <p class="mt-4 font-light">{{ $t("common.earning.label") }}</p>
               <p class="text-lg text-secondary font-semibold">
@@ -147,7 +158,7 @@ import { onMounted, ref, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ScrollText } from "lucide-vue-next";
 import { DisplayOrderDTO, ORDER_STATUS } from "@/integration/dtos";
-import { formatDate, getCourierTrip } from "@/utils";
+import { formatDate, getCourierTrip, openExternalUrl } from "@/utils";
 import { useToast, ChatChannel } from "@/composables";
 import { apiClient } from "@/integration/api";
 import { useAuthStore } from "@/stores";
@@ -169,6 +180,18 @@ const isActionLoading = ref(false);
 const orderId = computed(() => route.params.id as string);
 
 const isWaybillOpen = ref(false);
+
+/** Prefer the flat DTO field; fall back if the API still nests `customer.phone`. */
+const customerPhone = computed(() => {
+  const current = order.value as DisplayOrderDTO & {
+    customer?: { phone?: string | null };
+  };
+  return current?.customerPhone || current?.customer?.phone || "";
+});
+
+function callCustomer(phone: string) {
+  void openExternalUrl(`tel:${phone}`);
+}
 
 const isMyTrip = computed(
   () =>

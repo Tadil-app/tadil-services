@@ -61,7 +61,7 @@ export class CourierController {
       },
       include: {
         address: true,
-        customer: { select: { firstName: true, lastName: true } },
+        customer: { select: { firstName: true, lastName: true, phone: true } },
         // The tailor is one end of every trip: the drop-off on the way in and
         // the pickup on the way back. Their first address is the workshop,
         // the same one the shipping label prints.
@@ -69,6 +69,7 @@ export class CourierController {
           select: {
             firstName: true,
             lastName: true,
+            phone: true,
             addresses: { take: 1 },
           },
         },
@@ -386,9 +387,11 @@ export class CourierController {
     return {
       ...rest,
       customerName: `${order.customer.firstName} ${order.customer.lastName}`,
+      customerPhone: order.customer.phone ?? null,
       tailorName: assignedTailor
         ? `${assignedTailor.firstName} ${assignedTailor.lastName}`
         : null,
+      tailorPhone: assignedTailor?.phone ?? null,
       tailorAddress: assignedTailor?.addresses?.[0] ?? null,
       items: order.items.map((item: any) => ({
         ...item,

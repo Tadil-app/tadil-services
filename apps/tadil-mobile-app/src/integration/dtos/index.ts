@@ -162,6 +162,7 @@ export interface DisplayOrderDTO {
   id: string;
   customerId: string;
   customerName: string;
+  customerPhone?: string | null;
   reference: string;
   date: string;
   /** What the customer pays: the items plus deliveryFee. */

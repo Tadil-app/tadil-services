@@ -15,6 +15,7 @@ export type TripStage = "offer" | "pickup" | "dropoff" | "completed";
 export interface TripStop {
   role: "customer" | "tailor";
   name: string;
+  phone?: string | null;
   address: DisplayAddressDto | null;
 }
 
@@ -64,11 +65,13 @@ export function getCourierTrip(order: DisplayOrderDTO, courierId?: string): Cour
   const customer: TripStop = {
     role: "customer",
     name: order.customerName,
+    phone: order.customerPhone ?? null,
     address: order.address ?? null,
   };
   const tailor: TripStop = {
     role: "tailor",
     name: order.tailorName ?? "",
+    phone: order.tailorPhone ?? null,
     address: order.tailorAddress ?? null,
   };
 

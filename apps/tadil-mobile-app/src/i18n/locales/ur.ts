@@ -388,6 +388,10 @@ export const ur = {
       customerName: "کسٹمر کا نام",
       confirmReceiptFromCourier: "کوریئر سے وصولی کی تصدیق کریں",
       markWorkAsReady: "کام کو تیار نشان زد کریں",
+      contact: {
+        courier: "آپ کا ڈرائیور",
+        call: "کال",
+      },
       alterations: {
         title: "تبدیلیاں",
       },

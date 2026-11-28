@@ -116,6 +116,18 @@ export class DisplayOrderDTO {
   customerId!: string;
   @ApiProperty()
   customerName!: string;
+  @ApiProperty({ required: false, nullable: true })
+  customerPhone?: string | null;
+  /** Outbound courier (customer → tailor). */
+  @ApiProperty({ required: false, nullable: true })
+  courierName?: string | null;
+  @ApiProperty({ required: false, nullable: true })
+  courierPhone?: string | null;
+  /** Return courier (tailor → customer). */
+  @ApiProperty({ required: false, nullable: true })
+  returnCourierName?: string | null;
+  @ApiProperty({ required: false, nullable: true })
+  returnCourierPhone?: string | null;
   @ApiProperty()
   reference!: string;
   @ApiProperty()

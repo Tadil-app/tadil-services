@@ -15,7 +15,10 @@
             v-model="ordersSearchFilter"
           />
         </div>
-        <div class="flex overflow-x-auto pb-2 scrollbar-hide">
+        <div
+          class="flex overflow-x-auto pb-2 scrollbar-hide"
+          dir="ltr"
+        >
           <div
             v-for="status in orderStatus"
             :key="status"
@@ -97,22 +100,21 @@ function handleScan(value: string | undefined) {
 const orderStatus = [
   "all",
   ORDER_STATUS.WAITING_FOR_TAILOR_ASSIGNMENT,
+  ORDER_STATUS.WAITING_FOR_DROPOFF_TO_TAILOR,
   ORDER_STATUS.IN_PROGRESS,
   ORDER_STATUS.DONE,
 ];
 const selectedStatus = ref("all");
 
-const filteredOrders = computed(() =>
-  selectedStatus.value === "all"
-    ? orders.value.filter((order) =>
-        order.reference
-          .toLocaleLowerCase()
-          .includes(ordersSearchFilter.value.toLocaleLowerCase()),
-      )
-    : orders.value
-        .filter((order) => order.status === selectedStatus.value)
-        .filter((order) => order.reference.includes(ordersSearchFilter.value)),
-);
+const filteredOrders = computed(() => {
+  const q = ordersSearchFilter.value.toLocaleLowerCase();
+  return orders.value.filter((order) => {
+    const matchesSearch = order.reference.toLocaleLowerCase().includes(q);
+    const matchesStatus =
+      selectedStatus.value === "all" || order.status === selectedStatus.value;
+    return matchesSearch && matchesStatus;
+  });
+});
 
 onIonViewWillEnter(() => {
   fetchOrders();

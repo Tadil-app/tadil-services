@@ -391,6 +391,10 @@ export const ar = {
       customerName: "اسم العميل",
       confirmReceiptFromCourier: "تأكيد الاستلام من المندوب",
       markWorkAsReady: "تحديد العمل كجاهز",
+      contact: {
+        courier: "مندوبك",
+        call: "اتصال",
+      },
       alterations: {
         title: "التعديلات",
       },

@@ -13,6 +13,9 @@ export class CourierOrderDTO extends DisplayOrderDTO {
   @ApiProperty({ required: false, nullable: true, type: String })
   tailorName?: string | null;
 
+  @ApiProperty({ required: false, nullable: true, type: String })
+  tailorPhone?: string | null;
+
   @ApiProperty({ type: DisplayAddressDto, required: false, nullable: true })
   tailorAddress?: DisplayAddressDto | null;
 }
