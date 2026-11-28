@@ -150,6 +150,7 @@ export const hiAccessMessages = {
     mfaResendCooldown: 'दूसरा कोड माँगने से पहले प्रतीक्षा करें।',
     mfaResendFailed: 'कोड फिर नहीं भेजा जा सका। फिर कोशिश करें।',
     mfaBack: 'दूसरा खाता उपयोग करें',
+    rememberMe: 'इस डिवाइस को 30 दिनों के लिए याद रखें',
   },
   staff: {
     eyebrow: 'पहुँच प्रबंधन',
@@ -377,6 +378,7 @@ export const bnAccessMessages = {
     mfaResendCooldown: 'আরেকটি কোড চাওয়ার আগে অপেক্ষা করুন।',
     mfaResendFailed: 'কোড আবার পাঠানো যায়নি। আবার চেষ্টা করুন।',
     mfaBack: 'অন্য অ্যাকাউন্ট ব্যবহার করুন',
+    rememberMe: 'এই ডিভাইসটি ৩০ দিনের জন্য মনে রাখুন',
   },
   staff: {
     eyebrow: 'অ্যাক্সেস প্রশাসন',
@@ -603,6 +605,7 @@ export const urAccessMessages = {
     mfaResendCooldown: 'دوسرا کوڈ مانگنے سے پہلے انتظار کریں۔',
     mfaResendFailed: 'کوڈ دوبارہ نہیں بھیجا جا سکا۔ دوبارہ کوشش کریں۔',
     mfaBack: 'دوسرا اکاؤنٹ استعمال کریں',
+    rememberMe: 'اس ڈیوائس کو 30 دن تک یاد رکھیں',
   },
   staff: {
     eyebrow: 'رسائی کا انتظام',

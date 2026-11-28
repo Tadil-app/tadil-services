@@ -54,6 +54,7 @@ export const authEn = {
     mfaResendCooldown: 'Please wait before requesting another code.',
     mfaResendFailed: 'Unable to resend the code. Try again.',
     mfaBack: 'Use a different account',
+    rememberMe: 'Remember this device for 30 days',
   },
 };
 
@@ -112,5 +113,6 @@ export const authAr = {
     mfaResendCooldown: 'يرجى الانتظار قبل طلب رمز آخر.',
     mfaResendFailed: 'تعذر إعادة إرسال الرمز. حاول مجدداً.',
     mfaBack: 'استخدام حساب آخر',
+    rememberMe: 'تذكر هذا الجهاز لمدة 30 يوماً',
   },
 };

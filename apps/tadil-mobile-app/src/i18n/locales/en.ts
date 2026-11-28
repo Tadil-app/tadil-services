@@ -174,6 +174,12 @@ export const en = {
       title: "Preferences",
       language: "Language",
     },
+    support: {
+      title: "Help & legal",
+      contactUs: "Contact us",
+      privacy: "Privacy Policy",
+      terms: "Terms of Use",
+    },
     identity: {
       title: "Identity",
       logAsTailor: "Login as Tailor",

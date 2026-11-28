@@ -174,6 +174,12 @@ export const ur = {
       title: "ترجیحات",
       language: "زبان",
     },
+    support: {
+      title: "مدد اور قانونی",
+      contactUs: "ہم سے رابطہ کریں",
+      privacy: "رازداری کی پالیسی",
+      terms: "استعمال کی شرائط",
+    },
     identity: {
       title: "شناخت",
       logAsTailor: "درزی کے طور پر لاگ ان کریں",

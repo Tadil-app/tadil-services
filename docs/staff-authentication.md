@@ -15,10 +15,16 @@ and their existing mobile login flow are separate and unchanged.
   the counter), and are single-use. Issuing a new login invalidates prior open
   challenges for that account. Resend is rate-limited (60s cooldown; throttle
   windows also apply). Password changes/resets and disabling accounts revoke
-  sessions, invitation/reset tokens, and open MFA challenges.
+  sessions, invitation/reset tokens, open MFA challenges, and trusted devices.
+- Optional “Remember this device for 30 days” on the login form issues an
+  HttpOnly `staff_device` cookie after a successful MFA verification. While that
+  trust is valid for the same account, subsequent email/password logins skip the
+  OTP step and create a normal session. Trust is bound to the account id; logout
+  clears the session only.
 - Random eight-hour session credentials live in HttpOnly, SameSite=Lax cookies
-  and are issued only after a successful MFA verification. Only SHA-256 hashes
-  are stored in the database. HTTPS cookies are mandatory in production.
+  and are issued after MFA verification or a valid trusted-device skip. Only
+  SHA-256 hashes are stored in the database. HTTPS cookies are mandatory in
+  production.
 - Every mutation checks the exact Origin allowlist and an `X-CSRF-Token` header.
   `/api/auth/me` returns the current synchronizer token and effective permissions.
   Login, MFA verify/resend, and invitation redemption require an allowed Origin

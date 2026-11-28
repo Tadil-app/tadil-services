@@ -55,10 +55,15 @@ export async function login(
   return data as User;
 }
 
-export async function verifyMfa(mfaToken: string, code: string) {
+export async function verifyMfa(
+  mfaToken: string,
+  code: string,
+  rememberMe = false
+) {
   const { data } = await authHttp.post<User>('/api/auth/mfa/verify', {
     mfaToken,
     code,
+    rememberMe,
   });
   setUser(data);
   return data;

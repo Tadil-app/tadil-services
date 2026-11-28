@@ -174,6 +174,12 @@ export const ar = {
       title: "التفضيلات",
       language: "اللغة",
     },
+    support: {
+      title: "المساعدة والقانوني",
+      contactUs: "تواصل معنا",
+      privacy: "سياسة الخصوصية",
+      terms: "شروط الاستخدام",
+    },
     identity: {
       title: "الهوية",
       logAsTailor: "تسجيل الدخول كخياط",

@@ -28,6 +28,8 @@ const csrfFor = (token: string) => digest(`staff-csrf:${token}`);
 const MFA_TTL_MS = 5 * 60_000;
 const MFA_RESEND_COOLDOWN_MS = 60_000;
 const MFA_MAX_ATTEMPTS = 5;
+const TRUSTED_DEVICE_TTL_MS = 30 * 24 * 60 * 60_000;
+const SESSION_TTL_MS = 8 * 60 * 60_000;
 const otpDigest = (code: string) =>
   createHmac(
     'sha256',
@@ -63,6 +65,16 @@ function mfaTokenOf(value: unknown): string {
   if (typeof value !== 'string' || !/^[\w-]{43}$/.test(value))
     throw new UnauthorizedException('Invalid verification challenge');
   return value;
+}
+
+function deviceTokenOf(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'string' || !/^[\w-]{43}$/.test(value)) return undefined;
+  return value;
+}
+
+function rememberMeOf(value: unknown): boolean {
+  return value === true;
 }
 
 function text(value: unknown, label: string, max = 160): string {
@@ -124,7 +136,12 @@ export class AuthService {
     private readonly mail: StaffMailService
   ) {}
 
-  async login(email: unknown, password: unknown, ip = 'unknown') {
+  async login(
+    email: unknown,
+    password: unknown,
+    ip = 'unknown',
+    deviceToken?: unknown
+  ) {
     const emailKey = emailOf(email);
     if (typeof password !== 'string' || password.length > 128)
       throw new UnauthorizedException('Invalid credentials');
@@ -141,8 +158,9 @@ export class AuthService {
     );
     if (!account || !account.active || !valid)
       throw new UnauthorizedException('Invalid credentials');
+    const trusted = deviceTokenOf(deviceToken);
     // Recheck under the same lock as password resets and account disabling.
-    const challenge = await this.db.$transaction(async (tx) => {
+    const outcome = await this.db.$transaction(async (tx) => {
       await this.lock(tx);
       const current = await tx.staffAccount.findUnique({
         where: { id: account.id },
@@ -150,6 +168,24 @@ export class AuthService {
       });
       if (!current?.active || current.passwordHash !== account.passwordHash)
         throw new UnauthorizedException('Invalid credentials');
+      if (trusted && (await this.hasTrustedDevice(tx, current.id, trusted))) {
+        const session = await this.createSession(current, tx);
+        await this.audit(
+          tx,
+          current.id,
+          'mfa.trusted_device',
+          'StaffAccount',
+          current.id
+        );
+        await this.audit(
+          tx,
+          current.id,
+          'session.created',
+          'StaffAccount',
+          current.id
+        );
+        return { kind: 'session' as const, ...session };
+      }
       const issued = await this.issueMfaChallenge(tx, current);
       await this.audit(
         tx,
@@ -158,23 +194,31 @@ export class AuthService {
         'StaffAccount',
         account.id
       );
-      return issued;
+      return { kind: 'challenge' as const, ...issued };
     });
+    if (outcome.kind === 'session')
+      return { token: outcome.token, user: outcome.user };
     try {
-      await this.mail.sendLoginOtp(account.email, challenge.code);
+      await this.mail.sendLoginOtp(account.email, outcome.code);
     } catch (error) {
       await this.db.staffMfaChallenge.updateMany({
-        where: { id: challenge.id, usedAt: null },
+        where: { id: outcome.id, usedAt: null },
         data: { usedAt: new Date() },
       });
       throw error;
     }
-    return { mfaRequired: true as const, mfaToken: challenge.mfaToken };
+    return { mfaRequired: true as const, mfaToken: outcome.mfaToken };
   }
 
-  async verifyMfa(mfaToken: unknown, code: unknown, ip = 'unknown') {
+  async verifyMfa(
+    mfaToken: unknown,
+    code: unknown,
+    ip = 'unknown',
+    rememberMe: unknown = false
+  ) {
     const token = mfaTokenOf(mfaToken);
     const otp = otpOf(code);
+    const remember = rememberMeOf(rememberMe);
     await this.throttle(`mfa-ip:${digest(ip)}`, 60);
     await this.throttle(`mfa-token:${digest(token)}`, 20);
     return this.db.$transaction(async (tx) => {
@@ -222,6 +266,9 @@ export class AuthService {
       if (!consumed.count)
         throw new UnauthorizedException('Invalid verification code');
       const result = await this.createSession(challenge.account, tx);
+      const deviceToken = remember
+        ? await this.issueTrustedDevice(tx, challenge.accountId)
+        : undefined;
       await this.audit(
         tx,
         challenge.accountId,
@@ -229,6 +276,14 @@ export class AuthService {
         'StaffAccount',
         challenge.accountId
       );
+      if (deviceToken)
+        await this.audit(
+          tx,
+          challenge.accountId,
+          'mfa.device_trusted',
+          'StaffAccount',
+          challenge.accountId
+        );
       await this.audit(
         tx,
         challenge.accountId,
@@ -236,7 +291,7 @@ export class AuthService {
         'StaffAccount',
         challenge.accountId
       );
-      return result;
+      return { ...result, deviceToken };
     });
   }
 
@@ -332,6 +387,34 @@ export class AuthService {
     return { id: row.id, mfaToken, code };
   }
 
+  private async hasTrustedDevice(
+    tx: Transaction,
+    accountId: string,
+    deviceToken: string
+  ) {
+    const device = await tx.staffTrustedDevice.findUnique({
+      where: { tokenHash: digest(deviceToken) },
+    });
+    return !!(
+      device &&
+      device.accountId === accountId &&
+      !device.revokedAt &&
+      device.expiresAt > new Date()
+    );
+  }
+
+  private async issueTrustedDevice(tx: Transaction, accountId: string) {
+    const token = randomBytes(32).toString('base64url');
+    await tx.staffTrustedDevice.create({
+      data: {
+        tokenHash: digest(token),
+        accountId,
+        expiresAt: new Date(Date.now() + TRUSTED_DEVICE_TTL_MS),
+      },
+    });
+    return token;
+  }
+
   private async throttle(key: string, limit: number) {
     const now = new Date();
     await this.db.staffLoginThrottle.updateMany({
@@ -361,7 +444,7 @@ export class AuthService {
         tokenHash: digest(token),
         csrfHash: digest(csrfToken),
         accountId: account.id,
-        expiresAt: new Date(Date.now() + 8 * 60 * 60_000),
+        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
       },
     });
     return { token, user: this.userView(account, csrfToken) };
@@ -828,6 +911,10 @@ export class AuthService {
     await tx.staffMfaChallenge.updateMany({
       where: { accountId, usedAt: null },
       data: { usedAt: new Date() },
+    });
+    await tx.staffTrustedDevice.updateMany({
+      where: { accountId, revokedAt: null },
+      data: { revokedAt: new Date() },
     });
   }
 

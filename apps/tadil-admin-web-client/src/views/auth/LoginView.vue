@@ -61,6 +61,14 @@
               <Eye v-else :size="20" aria-hidden="true" />
             </button></div
         ></label>
+        <label class="auth-remember" for="login-remember">
+          <input
+            id="login-remember"
+            v-model="rememberMe"
+            type="checkbox"
+          />
+          <span>{{ $t('auth.rememberMe') }}</span>
+        </label>
         <button class="auth-primary" type="submit" :disabled="loading">
           {{ loading ? $t('auth.signingIn') : $t('auth.signInButton') }}
         </button>
@@ -116,6 +124,7 @@ const email = ref('');
 const password = ref('');
 const code = ref('');
 const mfaToken = ref('');
+const rememberMe = ref(false);
 const showPassword = ref(false);
 const error = ref('');
 const loading = ref(false);
@@ -171,7 +180,7 @@ const submit = async () => {
       await router.replace(returnTarget());
       return;
     }
-    await verifyMfa(mfaToken.value, code.value.trim());
+    await verifyMfa(mfaToken.value, code.value.trim(), rememberMe.value);
     await router.replace(returnTarget());
   } catch {
     error.value =
@@ -248,6 +257,20 @@ onBeforeUnmount(() => clearInterval(cooldownTimer));
 .auth-label input:focus {
   border-color: hsl(var(--primary));
   box-shadow: 0 0 0 3px hsl(var(--primary) / 0.15);
+}
+.auth-remember {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+}
+.auth-remember input {
+  width: 16px;
+  height: 16px;
+  accent-color: hsl(var(--primary));
 }
 .auth-password {
   position: relative;
