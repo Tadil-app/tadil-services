@@ -12,7 +12,7 @@ window.TADIL_LEGAL = {
   addressEn: "Kingdom of Saudi Arabia",
   addressAr: "المملكة العربية السعودية",
   email: "tadil.refit@gmail.com",
-  phone: "0568381112",
+  phone: "966568681112",
   lastUpdatedEn: "21 September 2026",
   lastUpdatedAr: "21 سبتمبر 2026",
 };
