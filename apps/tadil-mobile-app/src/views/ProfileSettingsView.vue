@@ -94,10 +94,7 @@
           <IonList lines="none">
             <IonItem button :detail="true" @click="openWhatsApp">
               <MessageCircle aria-hidden="true" slot="start" class="me-2" />
-              <IonLabel>
-                <h2>{{ $t("profileSettings.support.contactUs") }}</h2>
-                <p dir="ltr">{{ supportWhatsAppDisplay }}</p>
-              </IonLabel>
+              <IonLabel>{{ $t("profileSettings.support.contactUs") }}</IonLabel>
             </IonItem>
             <IonItem button :detail="true" @click="openPrivacyPolicy">
               <Shield aria-hidden="true" slot="start" class="me-2" />
@@ -163,7 +160,6 @@ import { useI18n } from "vue-i18n";
 import {
   openExternalUrl,
   PRIVACY_POLICY_URL,
-  SUPPORT_WHATSAPP_DISPLAY,
   supportWhatsAppUrl,
   TERMS_OF_USE_URL,
 } from "@/utils";
@@ -178,7 +174,6 @@ const authStore = useAuthStore();
 const { cityName, districtName, streetName } = useLocalizedAddress();
 
 const isReady = ref(false);
-const supportWhatsAppDisplay = SUPPORT_WHATSAPP_DISPLAY;
 
 // Only customers manage addresses in the app. Couriers/tailors get their
 // single address from an admin and can only view it here.
