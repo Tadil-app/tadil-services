@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getPushOrderPath, isPushRole } from "./pushRoute.util";
+import { getPushOrderPath, isChatPush, isPushRole } from "./pushRoute.util";
 
 describe("order push routes", () => {
   it("opens the order for the role the alert was meant for", () => {
@@ -9,10 +9,20 @@ describe("order push routes", () => {
     expect(getPushOrderPath("courier", { type: "courier.returnAvailable", reference: "TAD 1" })).toBe(
       "/courier/orders/TAD%201",
     );
+    expect(getPushOrderPath("customer", { type: "customer.chatMessage", reference: "TAD-9" })).toBe(
+      "/customer/orders/TAD-9",
+    );
+  });
+
+  it("opens chat alerts on the same order screen", () => {
+    expect(getPushOrderPath("courier", { type: "courier.chatMessage", reference: "TAD-1", channel: "COURIER" })).toBe(
+      "/courier/orders/TAD-1",
+    );
   });
 
   it("falls back to the order list without a reference", () => {
     expect(getPushOrderPath("courier", { type: "courier.pickupAvailable" })).toBe("/courier/orders");
+    expect(getPushOrderPath("customer", { type: "customer.chatMessage" })).toBe("/customer/orders");
   });
 
   it("ignores alerts for another role or an unknown payload", () => {
@@ -24,6 +34,11 @@ describe("order push routes", () => {
   it("knows which roles get pushes", () => {
     expect(isPushRole("tailor")).toBe(true);
     expect(isPushRole("courier")).toBe(true);
-    expect(isPushRole("customer")).toBe(false);
+    expect(isPushRole("customer")).toBe(true);
+  });
+
+  it("detects chat payloads", () => {
+    expect(isChatPush({ type: "courier.chatMessage" })).toBe(true);
+    expect(isChatPush({ type: "courier.pickupAvailable" })).toBe(false);
   });
 });
