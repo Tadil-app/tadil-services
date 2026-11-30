@@ -32,11 +32,10 @@
             id="phone"
             type="tel"
             inputmode="tel"
-            pattern="[0-9]*"
-            :maxlength="10"
+            :maxlength="16"
             v-model="newUser.phone"
             :placeholder="$t('common.inputs.phone.placeholder')"
-            :validationErrorMessage="$t(newUserValidationErrors.phone)"
+            :validationErrorMessage="newUserValidationErrors.phone"
             @update:model-value="validateUserPhone"
           />
         </div>
@@ -48,7 +47,7 @@
             id="firstName"
             v-model="newUser.firstName"
             :placeholder="$t('common.inputs.firstName.placeholder')"
-            :validationErrorMessage="$t(newUserValidationErrors.firstName)"
+            :validationErrorMessage="newUserValidationErrors.firstName"
             @update:model-value="validateUserFirstName"
           />
         </div>
@@ -60,7 +59,7 @@
             id="lastName"
             v-model="newUser.lastName"
             :placeholder="$t('common.inputs.lastName.placeholder')"
-            :validationErrorMessage="$t(newUserValidationErrors.lastName)"
+            :validationErrorMessage="newUserValidationErrors.lastName"
             @update:model-value="validateUserLastName"
           />
         </div>
@@ -127,6 +126,7 @@ import AddressFields from "./components/AddressFields.vue";
 import type { AddressFormValue } from "./components/address.types";
 import { can } from "@/auth";
 import { rateOrNull } from "@/utils/rateOrNull";
+import { isValidSaudiPhone, normalizeSaudiPhone } from "@/utils/saudiPhone";
 
 function addressFromUser(user: DisplayUserDTO): AddressFormValue {
   return {
@@ -194,21 +194,16 @@ const newUserValidationErrors = ref({
 });
 
 function validateUserPhone() {
-  if (!newUser.value.phone) {
+  const phone = newUser.value.phone?.trim() ?? "";
+  if (!phone) {
     newUserValidationErrors.value.phone = t(
       "common.inputs.phone.undefinedErrorMessage",
     );
     return false;
   }
-  if (newUser.value.phone.length < 10) {
+  if (!isValidSaudiPhone(phone)) {
     newUserValidationErrors.value.phone = t(
-      "common.inputs.phone.lengthErrorMessage",
-    );
-    return false;
-  }
-  if (isNaN(Number(newUser.value.phone))) {
-    newUserValidationErrors.value.phone = t(
-      "common.inputs.phone.numericErrorMessage",
+      "common.inputs.phone.formatErrorMessage",
     );
     return false;
   }
@@ -216,7 +211,7 @@ function validateUserPhone() {
   return true;
 }
 function validateUserFirstName() {
-  if (!newUser.value.firstName) {
+  if (!newUser.value.firstName?.trim()) {
     newUserValidationErrors.value.firstName = t(
       "common.inputs.firstName.errorMessage",
     );
@@ -226,13 +221,7 @@ function validateUserFirstName() {
   return true;
 }
 function validateUserLastName() {
-  if (!newUser.value.lastName) {
-    newUserValidationErrors.value.lastName = t(
-      "common.inputs.lastName.errorMessage",
-    );
-    return false;
-  }
-  if (newUser.value.lastName.length < 2) {
+  if (!newUser.value.lastName?.trim()) {
     newUserValidationErrors.value.lastName = t(
       "common.inputs.lastName.errorMessage",
     );
@@ -257,6 +246,9 @@ async function updateUser() {
       }
       const payload: UpdateUserDTO = {
         ...newUser.value,
+        phone: normalizeSaudiPhone(newUser.value.phone),
+        firstName: newUser.value.firstName.trim(),
+        lastName: newUser.value.lastName.trim(),
         ...address.value,
         // Drivers are paid per trip; an empty rate means the tailor uses the global one.
         commissionRate:

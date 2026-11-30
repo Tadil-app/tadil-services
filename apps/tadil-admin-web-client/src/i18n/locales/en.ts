@@ -319,10 +319,12 @@ export const en = {
       },
       phone: {
         label: "Phone Number",
-        placeholder: "Enter Phone Number",
+        placeholder: "05XXXXXXXX or +9665XXXXXXXX",
         undefinedErrorMessage: "Phone Number is required",
         numericErrorMessage: "Phone Number must be numeric",
         lengthErrorMessage: "Phone Number must be 10 digits",
+        formatErrorMessage:
+          "Enter a valid Saudi mobile number (05XXXXXXXX or +9665XXXXXXXX)",
       },
       firstName: {
         label: "First Name",

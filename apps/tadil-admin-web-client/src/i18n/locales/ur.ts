@@ -261,10 +261,12 @@ export const ur = {
       },
       phone: {
         label: "فون نمبر",
-        placeholder: "فون نمبر درج کریں",
+        placeholder: "05XXXXXXXX یا +9665XXXXXXXX",
         undefinedErrorMessage: "فون نمبر درکار ہے",
         numericErrorMessage: "فون نمبر عددی ہونا چاہیے",
         lengthErrorMessage: "فون نمبر 10 ہندسوں کا ہونا چاہیے",
+        formatErrorMessage:
+          "درست سعودی موبائل نمبر درج کریں (05XXXXXXXX یا +9665XXXXXXXX)",
       },
       firstName: {
         label: "پہلا نام",

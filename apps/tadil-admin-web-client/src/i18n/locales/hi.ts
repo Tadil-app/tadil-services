@@ -261,10 +261,12 @@ export const hi = {
       },
       phone: {
         label: "फ़ोन नंबर",
-        placeholder: "फ़ोन नंबर दर्ज करें",
+        placeholder: "05XXXXXXXX या +9665XXXXXXXX",
         undefinedErrorMessage: "फ़ोन नंबर आवश्यक है",
         numericErrorMessage: "फ़ोन नंबर संख्यात्मक होना चाहिए",
         lengthErrorMessage: "फ़ोन नंबर 10 अंकों का होना चाहिए",
+        formatErrorMessage:
+          "मान्य सऊदी मोबाइल नंबर दर्ज करें (05XXXXXXXX या +9665XXXXXXXX)",
       },
       firstName: {
         label: "पहला नाम",
