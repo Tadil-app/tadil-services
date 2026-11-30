@@ -261,10 +261,12 @@ export const bn = {
       },
       phone: {
         label: "ফোন নম্বর",
-        placeholder: "ফোন নম্বর লিখুন",
+        placeholder: "05XXXXXXXX বা +9665XXXXXXXX",
         undefinedErrorMessage: "ফোন নম্বর আবশ্যক",
         numericErrorMessage: "ফোন নম্বর অবশ্যই সংখ্যা হতে হবে",
         lengthErrorMessage: "ফোন নম্বর অবশ্যই ১০ ডিজিটের হতে হবে",
+        formatErrorMessage:
+          "একটি বৈধ সৌদি মোবাইল নম্বর লিখুন (05XXXXXXXX বা +9665XXXXXXXX)",
       },
       firstName: {
         label: "প্রথম নাম",

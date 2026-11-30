@@ -320,10 +320,12 @@ export const ar = {
       },
       phone: {
         label: "رقم الجوال",
-        placeholder: "اختر رقم الجوال",
+        placeholder: "05XXXXXXXX أو +9665XXXXXXXX",
         undefinedErrorMessage: "رقم الجوال مطلوب",
         numericErrorMessage: "رقم الجوال يجب ان يكون رقم",
         lengthErrorMessage: "رقم الجوال يجب ان يكون 10 رقم",
+        formatErrorMessage:
+          "أدخل رقم جوال سعودي صالح (05XXXXXXXX أو +9665XXXXXXXX)",
       },
       firstName: {
         label: "الاسم الاول",
