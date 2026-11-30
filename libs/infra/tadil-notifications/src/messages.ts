@@ -8,11 +8,22 @@ export type OrderPushEvent =
   /** The tailor finished: the order needs a driver back to the customer. */
   | 'courier.returnAvailable';
 
+/** A new chat message on an order, addressed to that role. */
+export type ChatPushEvent = 'customer.chatMessage' | 'tailor.chatMessage' | 'courier.chatMessage';
+
+export type ChatMessageKind = 'TEXT' | 'IMAGE' | 'AUDIO';
+
 export type PushLocale = 'ar' | 'en' | 'ur' | 'hi' | 'bn';
 
 const LOCALES: readonly PushLocale[] = ['ar', 'en', 'ur', 'hi', 'bn'];
 
 type Texts = Record<OrderPushEvent, { title: string; body: string }>;
+
+type ChatTexts = {
+  title: string;
+  image: string;
+  audio: string;
+};
 
 // `{ref}` is the order reference, e.g. TAD-123456.
 const MESSAGES: Record<PushLocale, Texts> = {
@@ -108,6 +119,16 @@ const MESSAGES: Record<PushLocale, Texts> = {
   },
 };
 
+const CHAT_MESSAGES: Record<PushLocale, ChatTexts> = {
+  ar: { title: 'رسالة جديدة · {ref}', image: 'صورة', audio: 'رسالة صوتية' },
+  en: { title: 'New message · {ref}', image: 'Photo', audio: 'Voice message' },
+  ur: { title: 'نیا پیغام · {ref}', image: 'تصویر', audio: 'صوتی پیغام' },
+  hi: { title: 'नया संदेश · {ref}', image: 'फ़ोटो', audio: 'वॉइस मैसेज' },
+  bn: { title: 'নতুন বার্তা · {ref}', image: 'ছবি', audio: 'ভয়েস মেসেজ' },
+};
+
+const PREVIEW_MAX = 120;
+
 export function toPushLocale(value: string | null | undefined): PushLocale {
   return LOCALES.find((locale) => locale === value) ?? 'ar';
 }
@@ -119,4 +140,20 @@ export function orderPushText(
 ): { title: string; body: string } {
   const texts = MESSAGES[toPushLocale(locale)][event];
   return { title: texts.title, body: texts.body.replace('{ref}', reference) };
+}
+
+export function chatPushText(
+  _event: ChatPushEvent,
+  locale: string | null | undefined,
+  reference: string,
+  kind: ChatMessageKind,
+  content: string
+): { title: string; body: string } {
+  const texts = CHAT_MESSAGES[toPushLocale(locale)];
+  const title = texts.title.replace('{ref}', reference);
+  if (kind === 'IMAGE') return { title, body: texts.image };
+  if (kind === 'AUDIO') return { title, body: texts.audio };
+  const trimmed = content.trim().replace(/\s+/g, ' ');
+  const body = trimmed.length > PREVIEW_MAX ? `${trimmed.slice(0, PREVIEW_MAX - 1)}…` : trimmed;
+  return { title, body: body || reference };
 }

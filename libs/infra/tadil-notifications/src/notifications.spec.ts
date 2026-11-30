@@ -1,5 +1,6 @@
 import { servesArea, type ServiceArea } from './area';
-import { orderPushText } from './messages';
+import { chatPushText, orderPushText } from './messages';
+import { ChatNotifier, planChatRecipientIds } from './chat.notifier';
 import { OrderNotifier, planOrderPush, type OrderSnapshot } from './order.notifier';
 import type { PushMessage, PushSender } from './push.sender';
 
@@ -77,6 +78,37 @@ describe('orderPushText', () => {
   it('fills the reference and falls back to Arabic', () => {
     expect(orderPushText('tailor.orderAssigned', 'en', 'TAD-1').body).toBe('Order TAD-1 has been assigned to you.');
     expect(orderPushText('tailor.orderAssigned', 'xx', 'TAD-1').title).toBe('تم إسناد طلب جديد إليك');
+  });
+});
+
+describe('chatPushText', () => {
+  it('uses a text preview and media labels', () => {
+    expect(chatPushText('courier.chatMessage', 'en', 'TAD-1', 'TEXT', '  Hello  world  ').body).toBe('Hello world');
+    expect(chatPushText('courier.chatMessage', 'en', 'TAD-1', 'IMAGE', 'key').body).toBe('Photo');
+    expect(chatPushText('courier.chatMessage', 'ar', 'TAD-1', 'AUDIO', 'key').title).toBe('رسالة جديدة · TAD-1');
+  });
+});
+
+describe('planChatRecipientIds', () => {
+  const order = {
+    customerId: 'cu1',
+    assignedTailorId: 't1',
+    assignedCourierId: 'c1',
+    assignedReturnCourierId: 'c2',
+  };
+
+  it('notifies the driver when the customer writes on COURIER', () => {
+    expect(planChatRecipientIds(order, 'COURIER', 'cu1')).toEqual(expect.arrayContaining(['c1', 'c2']));
+    expect(planChatRecipientIds(order, 'COURIER', 'cu1')).not.toContain('cu1');
+  });
+
+  it('skips people already in the chat room', () => {
+    expect(planChatRecipientIds(order, 'COURIER', 'cu1', ['c1'])).toEqual(['c2']);
+  });
+
+  it('covers tailor and tailor-courier channels', () => {
+    expect(planChatRecipientIds(order, 'TAILOR', 't1')).toEqual(['cu1']);
+    expect(planChatRecipientIds(order, 'TAILOR_COURIER', 't1').sort()).toEqual(['c1', 'c2']);
   });
 });
 
@@ -189,5 +221,110 @@ describe('OrderNotifier', () => {
     await new Promise((r) => setImmediate(r));
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe('ChatNotifier', () => {
+  class FakeSender implements PushSender {
+    sent: PushMessage[] = [];
+    dead: string[] = [];
+    async send(message: PushMessage) {
+      this.sent.push(message);
+      return message.tokens.filter((t) => this.dead.includes(t));
+    }
+  }
+
+  it('pushes to the courier when the customer sends on COURIER', async () => {
+    const deleted: string[] = [];
+    const db = {
+      order: {
+        findUnique: jest.fn(async () => ({
+          reference: 'TAD-200',
+          customerId: 'cu1',
+          assignedTailorId: 't1',
+          assignedCourierId: 'c1',
+          assignedReturnCourierId: null,
+        })),
+      },
+      user: {
+        findMany: jest.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+          [
+            {
+              id: 'c1',
+              role: 'courier',
+              phone: '0500000001',
+              deviceTokens: [{ token: 'tok-c', locale: 'en' }],
+            },
+            {
+              id: 'cu1',
+              role: 'customer',
+              phone: '0500000002',
+              deviceTokens: [{ token: 'tok-cu', locale: 'ar' }],
+            },
+          ].filter((u) => where.id.in.includes(u.id))
+        ),
+      },
+      deviceToken: {
+        deleteMany: jest.fn(async ({ where }: { where: { token: { in: string[] } } }) => {
+          deleted.push(...where.token.in);
+        }),
+      },
+    };
+    const sender = new FakeSender();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const notifier = new ChatNotifier(db as any, sender);
+
+    expect(
+      await notifier.dispatch({
+        orderId: 'o1',
+        channel: 'COURIER',
+        senderId: 'cu1',
+        messageType: 'TEXT',
+        content: 'Where are you?',
+      })
+    ).toBe(1);
+
+    expect(sender.sent).toHaveLength(1);
+    expect(sender.sent[0].tokens).toEqual(['tok-c']);
+    expect(sender.sent[0].title).toBe('New message · TAD-200');
+    expect(sender.sent[0].body).toBe('Where are you?');
+    expect(sender.sent[0].data).toEqual({
+      type: 'courier.chatMessage',
+      orderId: 'o1',
+      reference: 'TAD-200',
+      channel: 'COURIER',
+    });
+  });
+
+  it('skips recipients already watching the chat', async () => {
+    const db = {
+      order: {
+        findUnique: jest.fn(async () => ({
+          reference: 'TAD-201',
+          customerId: 'cu1',
+          assignedTailorId: null,
+          assignedCourierId: 'c1',
+          assignedReturnCourierId: null,
+        })),
+      },
+      user: { findMany: jest.fn(async () => []) },
+      deviceToken: { deleteMany: jest.fn() },
+    };
+    const sender = new FakeSender();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const notifier = new ChatNotifier(db as any, sender);
+
+    expect(
+      await notifier.dispatch({
+        orderId: 'o1',
+        channel: 'COURIER',
+        senderId: 'cu1',
+        messageType: 'TEXT',
+        content: 'Hi',
+        excludeUserIds: ['c1'],
+      })
+    ).toBe(0);
+    expect(db.user.findMany).not.toHaveBeenCalled();
+    expect(sender.sent).toHaveLength(0);
   });
 });

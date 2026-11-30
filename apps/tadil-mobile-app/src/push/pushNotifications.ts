@@ -11,7 +11,7 @@ import type { Router } from "vue-router";
 import i18n from "@/i18n/i18n";
 import { apiClient } from "@/integration/api";
 import type { RegisterDeviceDto } from "@/integration/dtos";
-import { getPushOrderPath, isPushRole } from "@/utils/pushRoute.util";
+import { getPushOrderPath, isChatPush, isPushRole } from "@/utils/pushRoute.util";
 
 /** Must match ORDERS_CHANNEL_ID in libs/infra/tadil-notifications. */
 const ORDERS_CHANNEL_ID = "orders";
@@ -70,9 +70,8 @@ export async function initPushNotifications(
 }
 
 /**
- * After sign-in (or app start with a saved session): asks the tailor or
- * driver for permission once, then links this phone to their account.
- * Customers are not asked; they get no pushes yet.
+ * After sign-in (or app start with a saved session): asks for notification
+ * permission once, then links this phone to the account (customer, tailor, or driver).
  */
 export async function enablePushForSession(role: string): Promise<void> {
   currentRole = role;
@@ -146,10 +145,14 @@ async function openOrderFromPush(notification: Notification): Promise<void> {
 }
 
 async function showForegroundAlert(notification: Notification): Promise<void> {
-  const path = getPushOrderPath(currentRole, pushData(notification));
+  const data = pushData(notification);
+  const path = getPushOrderPath(currentRole, data);
   if (!path) return;
 
-  orderPushListeners.forEach((listener) => listener());
+  // Order-list listeners only care about pool / assignment alerts, not chat.
+  if (!isChatPush(data)) {
+    orderPushListeners.forEach((listener) => listener());
+  }
   void Haptics.notification({ type: NotificationType.Success }).catch(() => undefined);
 
   const toast = await toastController.create({

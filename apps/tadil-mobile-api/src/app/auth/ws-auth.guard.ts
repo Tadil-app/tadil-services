@@ -28,6 +28,8 @@ export class WsAuthGuard implements CanActivate {
       await assertSocketAccountActive(this._db, payload);
       // @ts-expect-error - we are adding user to the client object
       client.user = payload;
+      // Also on `data` so `fetchSockets()` (RemoteSocket) can read it for chat push skip.
+      client.data.user = payload;
     } catch {
       throw new WsException('Unauthorized');
     }

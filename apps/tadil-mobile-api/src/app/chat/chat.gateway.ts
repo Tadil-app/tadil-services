@@ -10,6 +10,7 @@ import { SendMessageUseCase, DeleteMessageUseCase, EditMessageUseCase } from '@t
 import { Inject, UseGuards, Logger } from '@nestjs/common';
 import { WsException } from '@nestjs/websockets';
 import { DbClient } from '@tadil-database';
+import { ChatNotifier } from '@tadil-notifications';
 import { canAccessChat, findOrderParticipants, isChatChannel } from './chat-access';
 import { WsAuthGuard } from '../auth/ws-auth.guard';
 import { SendMessageDto } from './dtos/sendMessage.dto';
@@ -35,7 +36,8 @@ export class ChatGateway {
     private readonly _deleteMessageUseCase: DeleteMessageUseCase,
     @Inject('EditMessageUseCase')
     private readonly _editMessageUseCase: EditMessageUseCase,
-    private readonly _db: DbClient
+    private readonly _db: DbClient,
+    private readonly _chatNotifier: ChatNotifier
   ) {
     this.logger.log('ChatGateway initialized');
   }
@@ -82,8 +84,29 @@ export class ChatGateway {
 
     this.logger.log(`Broadcasting message to room ${roomId}: ${JSON.stringify(mappedMessage)}`);
     this.server.to(roomId).emit('newMessage', mappedMessage);
-    
+
+    const presentUserIds = await this._userIdsInRoom(roomId);
+    this._chatNotifier.messageSent({
+      orderId: dto.orderId,
+      channel: dto.channel,
+      senderId,
+      messageType: dto.type,
+      content: dto.type === 'TEXT' ? dto.content : '',
+      excludeUserIds: presentUserIds,
+    });
+
     return mappedMessage;
+  }
+
+  /** User ids currently joined to the chat room (already seeing live messages). */
+  private async _userIdsInRoom(roomId: string): Promise<string[]> {
+    const sockets = await this.server.in(roomId).fetchSockets();
+    const ids = new Set<string>();
+    for (const socket of sockets) {
+      const userId = (socket.data as { user?: { sub?: string } } | undefined)?.user?.sub;
+      if (userId) ids.add(userId);
+    }
+    return [...ids];
   }
 
   @UseGuards(WsAuthGuard)
