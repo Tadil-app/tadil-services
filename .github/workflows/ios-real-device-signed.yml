@@ -5,7 +5,7 @@ on:
 
 jobs:
   build-and-sign:
-    runs-on: macos-latest # Uses GitHub's hosted Mac environment
+    runs-on: macos-13 # Intel Mac runner (avoids macos-latest arm64 capacity issues)
 
     defaults:
       run:
