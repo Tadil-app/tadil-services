@@ -5,7 +5,7 @@ on:
 
 jobs:
   build-and-sign:
-    runs-on: macos-13 # Intel Mac runner (avoids macos-latest arm64 capacity issues)
+    runs-on: macos-14 # Prefer macos-14 over deprecated macos-13 / saturated macos-latest
 
     defaults:
       run:
