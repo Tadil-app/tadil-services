@@ -5,7 +5,7 @@ on:
 
 jobs:
   build-and-sign:
-    runs-on: macos-14 # Prefer macos-14 over deprecated macos-13 / saturated macos-latest
+    runs-on: macos-15 # Current GitHub-hosted image (macos-13/14 retired)
 
     defaults:
       run:
