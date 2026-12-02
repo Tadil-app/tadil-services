@@ -10,7 +10,7 @@ export const ar = {
     },
     units: {
       cm: "سم",
-      inch: "بوصة",
+      inch: "انش",
     },
     earning: {
       label: "أرباحك",

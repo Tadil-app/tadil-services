@@ -8,7 +8,7 @@ import { WaybillAlterationDTO, WaybillDTO, WaybillInformationDTO, WaybillPartyDT
  * next label.
  */
 
-const UNITS: Record<string, string> = { cm: 'سم', inch: 'بوصة' };
+const UNITS: Record<string, string> = { cm: 'سم', inch: 'انش' };
 
 function escapeHtml(value: unknown): string {
   return String(value ?? '')
