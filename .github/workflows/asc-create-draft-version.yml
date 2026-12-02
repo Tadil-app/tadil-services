@@ -1,0 +1,218 @@
+name: Create App Store draft version
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Marketing version (e.g. 1.0.9)
+        required: true
+        default: "1.0.9"
+      bundle_id:
+        description: App Store Connect bundle ID
+        required: true
+        default: "com.mbtker.Tadil"
+      attach_build:
+        description: Attach matching build if already processed (true/false)
+        required: true
+        default: "true"
+
+jobs:
+  create-draft:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create draft App Store version (no submit)
+        env:
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          VERSION: ${{ inputs.version }}
+          BUNDLE_ID: ${{ inputs.bundle_id }}
+          ATTACH_BUILD: ${{ inputs.attach_build }}
+        run: |
+          python3 - << 'PY'
+          import json, os, time, urllib.error, urllib.parse, urllib.request
+          from base64 import urlsafe_b64encode
+
+          try:
+              from cryptography.hazmat.primitives import hashes, serialization
+              from cryptography.hazmat.primitives.asymmetric import ec
+              from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+          except ImportError:
+              import subprocess, sys
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "cryptography", "-q"])
+              from cryptography.hazmat.primitives import hashes, serialization
+              from cryptography.hazmat.primitives.asymmetric import ec
+              from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+
+          issuer = os.environ["ISSUER_ID"]
+          key_id = os.environ["KEY_ID"]
+          private_key_pem = os.environ["PRIVATE_KEY"].replace("\\n", "\n")
+          if "BEGIN PRIVATE KEY" not in private_key_pem:
+              private_key_pem = (
+                  "-----BEGIN PRIVATE KEY-----\n"
+                  + private_key_pem.strip()
+                  + "\n-----END PRIVATE KEY-----"
+              )
+          version = os.environ["VERSION"].strip()
+          bundle_id = os.environ["BUNDLE_ID"].strip()
+          attach_build = os.environ.get("ATTACH_BUILD", "true").lower() == "true"
+
+          def b64url(data: bytes) -> str:
+              return urlsafe_b64encode(data).rstrip(b"=").decode()
+
+          def make_token() -> str:
+              header = b64url(json.dumps({"alg": "ES256", "kid": key_id, "typ": "JWT"}).encode())
+              now = int(time.time())
+              payload = b64url(
+                  json.dumps(
+                      {
+                          "iss": issuer,
+                          "iat": now,
+                          "exp": now + 20 * 60,
+                          "aud": "appstoreconnect-v1",
+                      }
+                  ).encode()
+              )
+              signing_input = f"{header}.{payload}".encode()
+              key = serialization.load_pem_private_key(private_key_pem.encode(), password=None)
+              signature = key.sign(signing_input, ec.ECDSA(hashes.SHA256()))
+              r, s = decode_dss_signature(signature)
+              raw = r.to_bytes(32, "big") + s.to_bytes(32, "big")
+              return f"{header}.{payload}.{b64url(raw)}"
+
+          def api(method: str, path: str, body: dict | None = None):
+              url = path if path.startswith("http") else f"https://api.appstoreconnect.apple.com{path}"
+              data = None if body is None else json.dumps(body).encode()
+              req = urllib.request.Request(
+                  url,
+                  data=data,
+                  method=method,
+                  headers={
+                      "Authorization": f"Bearer {make_token()}",
+                      "Content-Type": "application/json",
+                      "Accept": "application/json",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req) as resp:
+                      raw = resp.read().decode()
+                      return resp.status, json.loads(raw) if raw else {}
+              except urllib.error.HTTPError as e:
+                  err = e.read().decode()
+                  try:
+                      parsed = json.loads(err) if err else {}
+                  except json.JSONDecodeError:
+                      parsed = {"raw": err}
+                  return e.code, parsed
+
+          # Locate app
+          q = urllib.parse.urlencode({"filter[bundleId]": bundle_id})
+          status, apps = api("GET", f"/v1/apps?{q}")
+          if status != 200 or not apps.get("data"):
+              raise SystemExit(f"App not found for {bundle_id}: {status} {apps}")
+          app_id = apps["data"][0]["id"]
+          app_name = apps["data"][0]["attributes"].get("name")
+          print(f"App: {app_name} ({app_id})")
+
+          # Existing iOS versions
+          q = urllib.parse.urlencode(
+              {
+                  "filter[platform]": "IOS",
+                  "filter[versionString]": version,
+                  "limit": "5",
+              }
+          )
+          status, versions = api("GET", f"/v1/apps/{app_id}/appStoreVersions?{q}")
+          if status != 200:
+              raise SystemExit(f"List versions failed: {status} {versions}")
+
+          version_id = None
+          version_state = None
+          if versions.get("data"):
+              version_id = versions["data"][0]["id"]
+              version_state = versions["data"][0]["attributes"].get("appStoreState")
+              print(f"Version {version} already exists: id={version_id} state={version_state}")
+          else:
+              status, created = api(
+                  "POST",
+                  "/v1/appStoreVersions",
+                  {
+                      "data": {
+                          "type": "appStoreVersions",
+                          "attributes": {
+                              "platform": "IOS",
+                              "versionString": version,
+                          },
+                          "relationships": {
+                              "app": {"data": {"type": "apps", "id": app_id}}
+                          },
+                      }
+                  },
+              )
+              if status not in (200, 201):
+                  raise SystemExit(f"Create version failed: {status} {created}")
+              version_id = created["data"]["id"]
+              version_state = created["data"]["attributes"].get("appStoreState")
+              print(f"Created draft version {version}: id={version_id} state={version_state}")
+
+          if attach_build:
+              q = urllib.parse.urlencode(
+                  {
+                      "filter[app]": app_id,
+                      "filter[processingState]": "VALID",
+                      "include": "preReleaseVersion",
+                      "sort": "-uploadedDate",
+                      "limit": "20",
+                  }
+              )
+              status, builds = api("GET", f"/v1/builds?{q}")
+              chosen = None
+              if status != 200:
+                  print(f"Warning: could not list builds: {status} {builds}")
+              else:
+                  included = {
+                      (i["type"], i["id"]): i for i in builds.get("included", [])
+                  }
+                  for build in builds.get("data", []):
+                      if build["attributes"].get("expired"):
+                          continue
+                      rel = (
+                          build.get("relationships", {})
+                          .get("preReleaseVersion", {})
+                          .get("data")
+                      )
+                      mkt = None
+                      if rel:
+                          prv = included.get((rel["type"], rel["id"]))
+                          mkt = (prv or {}).get("attributes", {}).get("version")
+                      print(
+                          f"  candidate build={build['id']} marketing={mkt} "
+                          f"buildNumber={build['attributes'].get('version')}"
+                      )
+                      if mkt == version:
+                          chosen = build
+                          break
+
+              if chosen:
+                  build_id = chosen["id"]
+                  status, linked = api(
+                      "PATCH",
+                      f"/v1/appStoreVersions/{version_id}/relationships/build",
+                      {"data": {"type": "builds", "id": build_id}},
+                  )
+                  if status in (200, 204):
+                      print(f"Attached build {build_id} to version {version}")
+                  else:
+                      print(f"Warning: could not attach build {build_id}: {status} {linked}")
+                      print("Version stays in draft; select the build manually in App Store Connect.")
+              else:
+                  print(
+                      f"No VALID processed build for marketing version {version} yet. "
+                      "Draft version created; attach the build later in App Store Connect."
+                  )
+
+          print("DONE: draft only — not submitted for review.")
+          print(
+              f"https://appstoreconnect.apple.com/apps/{app_id}/appstore/ios/version/deliverable"
+          )
+          PY
