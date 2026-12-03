@@ -147,9 +147,7 @@
           :disabled="applePayBusy || googlePayBusy"
           :aria-label="$t('checkout.payment.applePay')"
           @click="payWithApplePay"
-        >
-          {{ $t('checkout.payment.applePay') }}
-        </button>
+        />
 
         <button
           v-if="googlePayAvailable"
