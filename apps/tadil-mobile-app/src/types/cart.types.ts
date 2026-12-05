@@ -8,6 +8,12 @@ export interface TranslatedNameObject {
   bengaliName: string;
 }
 
+export interface AlterationVoiceMessage {
+  path: string;
+  mimeType: string;
+  duration: number;
+}
+
 export interface SelectedAlteration {
   alterationId: string;
   englishName: string;
@@ -28,6 +34,10 @@ export interface SelectedAlteration {
     type?: string;
     extraDetails?: DisplayExtraDTO;
   }[];
+  /** Optional customer text note (mutually exclusive with voice in the UI). */
+  customerNote?: string;
+  /** Local voice file until checkout upload. */
+  customerVoiceMessage?: AlterationVoiceMessage;
 }
 
 export interface SelectedSection {

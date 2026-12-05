@@ -52,6 +52,9 @@ export class PrismaOrdersRepository implements OrdersRepository {
                     bengaliName: alt.bengaliName,
                     price: alt.price,
                     customCoordinates: alt.customCoordinates,
+                    customerNote: alt.customerNote || null,
+                    customerVoiceMessageFileId:
+                      alt.customerVoiceMessageFileId || null,
                     informations: {
                       create: alt.informations.map((info: any) => ({
                         id: info.id,
@@ -87,6 +90,9 @@ export class PrismaOrdersRepository implements OrdersRepository {
                 bengaliName: alt.bengaliName,
                 price: alt.price,
                 customCoordinates: alt.customCoordinates,
+                customerNote: alt.customerNote || null,
+                customerVoiceMessageFileId:
+                  alt.customerVoiceMessageFileId || null,
                 informations: {
                   create: alt.informations.map((info: any) => ({
                     id: info.id,

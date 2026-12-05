@@ -49,6 +49,10 @@ export class DisplayItemAlterationDTO {
   customCoordinates!: Point[];
   @ApiProperty({ type: DisplayItemInformationDTO, isArray: true })
   informations!: DisplayItemInformationDTO[];
+  @ApiProperty({ required: false, nullable: true })
+  customerNote?: string | null;
+  @ApiProperty({ required: false, nullable: true })
+  customerVoiceMessageUrl?: string | null;
 }
 
 export class DisplayOrderItemSectionDTO {

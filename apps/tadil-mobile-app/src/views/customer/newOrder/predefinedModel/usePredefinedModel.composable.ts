@@ -9,6 +9,7 @@ import {
   Point,
 } from "@/integration/dtos";
 import { alertController } from "@ionic/vue";
+import { Filesystem, Directory } from "@capacitor/filesystem";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { calculateConfigurationPrice } from "@/utils";
@@ -280,6 +281,11 @@ export function usePredefinedModel() {
       );
 
       if (index !== -1) {
+        const removed = sectionEntry.alterations[index];
+        const voicePath = removed?.customerVoiceMessage?.path;
+        if (voicePath) {
+          void Filesystem.deleteFile({ path: voicePath, directory: Directory.Data }).catch(() => undefined);
+        }
         sectionEntry.alterations.splice(index, 1);
       }
 

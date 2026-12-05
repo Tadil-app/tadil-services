@@ -231,6 +231,10 @@ export class OrdersController {
             bengaliName: alt.bengaliName,
             price: alt.price,
             customCoordinates: alt.customCoordinates,
+            customerNote: alt.customerNote ?? null,
+            customerVoiceMessageUrl: alt.customerVoiceMessageFileId
+              ? `${baseUrl}/api/files/${alt.customerVoiceMessageFileId}`
+              : null,
             informations: alt.informations.map(info => ({
               id: info.id,
               englishName: info.englishName,
@@ -259,6 +263,10 @@ export class OrdersController {
           bengaliName: alt.bengaliName,
           price: alt.price,
           customCoordinates: alt.customCoordinates,
+          customerNote: alt.customerNote ?? null,
+          customerVoiceMessageUrl: alt.customerVoiceMessageFileId
+            ? `${baseUrl}/api/files/${alt.customerVoiceMessageFileId}`
+            : null,
           informations: alt.informations.map(info => ({
             id: info.id,
             englishName: info.englishName,

@@ -253,6 +253,18 @@ export const hi = {
     extrasPrice: "अतिरिक्त लागत",
     price: "कुल कीमत",
     noMoreAlterations: "इस अनुभाग के लिए और कोई बदलाव उपलब्ध नहीं हैं",
+    customerNote: {
+      title: "इस बदलाव के लिए नोट",
+      hint: "वैकल्पिक। टेक्स्ट नोट या वॉयस संदेश जोड़ें।",
+      textTab: "टेक्स्ट",
+      voiceTab: "वॉयस",
+      placeholder: "एक छोटा नोट लिखें…",
+      clearText: "नोट हटाएँ",
+      record: "वॉयस संदेश रिकॉर्ड करें",
+      removeVoice: "हटाएँ",
+      rerecord: "फिर से रिकॉर्ड करें",
+      listen: "ग्राहक नोट",
+    },
   },
   cart: {
     title: "कार्ट",

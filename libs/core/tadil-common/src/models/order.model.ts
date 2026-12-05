@@ -34,6 +34,10 @@ export interface OrderItemAlteration {
   price: number;
   customCoordinates: { x: number; y: number }[];
   informations: OrderItemAlterationInformation[];
+  /** Optional customer text note for this alteration. */
+  customerNote?: string;
+  /** Optional customer voice note (stored file id). */
+  customerVoiceMessageFileId?: string;
 }
 
 export interface OrderItemSection {
