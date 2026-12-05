@@ -38,7 +38,7 @@ import {
   ReconcilePendingOrderResultDto,
   DisplayOrderDTO,
 } from './dtos';
-import { fileUploadLocalPath } from '../utils';
+import { customerFileUploadOptions } from '../utils';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { v4 as uuidv4 } from 'uuid';
 import { extname } from 'path';
@@ -326,7 +326,7 @@ export class CustomerController {
   @UseGuards(AuthGuard)
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('file', fileUploadLocalPath))
+  @UseInterceptors(FileInterceptor('file', customerFileUploadOptions))
   async uploadFile(
     @UploadedFile() file: Express.Multer.File,
     @Body() _body: UploadFileDto
@@ -343,8 +343,8 @@ export class CustomerController {
 
     await this._fileStorageService.uploadFile(imageFileId, imageFile);
 
-    // Signed, so the uploader can show the photo. The app sends it back as
-    // the item's image; createOrder keeps only the file id.
+    // Signed, so the uploader can show the photo/audio. The app sends it back;
+    // createOrder keeps only the file id.
     return signedFileUrl(imageFileId);
   }
 
@@ -377,37 +377,55 @@ export class CustomerController {
         imageFileUrl: signedFileUrl(item.imageFileId),
         sections: item.sections.map((section: any) => ({
           ...section,
-          alterations: section.alterations.map((alt: any) => ({
-            ...alt,
-            informations: alt.informations.map((info: any) => ({
-              ...info,
-              type: info.type as InformationType,
-              unit: info.unit ?? undefined,
-              extraDetails: info.extraDetails,
-            })),
-          })),
+          alterations: section.alterations.map((alt: any) =>
+            mapAlteration(alt)
+          ),
         })),
       })),
       customItems: order.customItems.map((item: any) => ({
         ...item,
         imageFileUrl: signedFileUrl(item.imageFileId),
-        alterations: item.alterations.map((alt: any) => ({
-          ...alt,
-          informations: alt.informations.map((info: any) => ({
-            ...info,
-            type: info.type as InformationType,
-            unit: info.unit ?? undefined,
-            extraDetails: info.extraDetails,
-          })),
-        })),
+        alterations: item.alterations.map((alt: any) => mapAlteration(alt)),
       })),
       history: order.history || [],
     };
   }
 }
 
+function mapAlteration(alt: any) {
+  const { customerVoiceMessageFileId, ...rest } = alt;
+  return {
+    ...rest,
+    customerNote: alt.customerNote ?? null,
+    customerVoiceMessageUrl: customerVoiceMessageFileId
+      ? signedFileUrl(customerVoiceMessageFileId)
+      : null,
+    informations: alt.informations.map((info: any) => ({
+      ...info,
+      type: info.type as InformationType,
+      unit: info.unit ?? undefined,
+      extraDetails: info.extraDetails,
+    })),
+  };
+}
+
+function plainAlterationVoiceId(alt: any) {
+  const voiceId = fileIdFromLink(alt?.customerVoiceMessageFileId);
+  return {
+    ...alt,
+    customerVoiceMessageFileId:
+      typeof voiceId === 'string' && voiceId.length > 0 ? voiceId : undefined,
+    customerNote:
+      typeof alt?.customerNote === 'string' && alt.customerNote.trim()
+        ? alt.customerNote.trim()
+        : undefined,
+  };
+}
+
 /** The order's items with their image links reduced to stored file ids. */
-function withPlainFileIds(dto: CreateOrderDto): Pick<CreateOrderDto, 'items' | 'customItems'> {
+function withPlainFileIds(
+  dto: CreateOrderDto
+): Pick<CreateOrderDto, 'items' | 'customItems'> {
   return {
     items: dto.items?.map((item) => ({
       ...item,
@@ -416,12 +434,18 @@ function withPlainFileIds(dto: CreateOrderDto): Pick<CreateOrderDto, 'items' | '
         ? item.sections.map((section: any) => ({
             ...section,
             imageFileId: fileIdFromLink(section?.imageFileId),
+            alterations: Array.isArray(section?.alterations)
+              ? section.alterations.map(plainAlterationVoiceId)
+              : section?.alterations,
           }))
         : item?.sections,
     })),
     customItems: dto.customItems?.map((item) => ({
       ...item,
       imageFileId: fileIdFromLink(item?.imageFileId),
+      alterations: Array.isArray(item?.alterations)
+        ? item.alterations.map(plainAlterationVoiceId)
+        : item?.alterations,
     })),
   };
 }

@@ -64,9 +64,6 @@
 
         <OrderTimeline v-if="order.history && order.history.length > 0" :history="order.history" />
 
-        <!-- Alterations omitted for brevity in this replace call, but they should remain -->
-        <!-- I'll use write_file to be sure I don't break the complex UI -->
-
         <IonCard color="transparent" class="ion-padding">
           <p>{{ $t("tailor.orderDetails.alterations.title") }}</p>
           <IonCard v-for="item in order.items" :key="item.id">
@@ -87,6 +84,7 @@
                       <p v-else>{{ information.value }} {{ information.unit ? $t("common.units." + information.unit) : "" }}</p>
                     </div>
                   </div>
+                  <AlterationCustomerNoteDisplay :alteration="alteration" />
                 </div>
               </div>
             </div>
@@ -107,6 +105,7 @@
                   <p class="truncate">{{ information.value }} {{ information.unit ? $t("common.units." + information.unit) : "" }}</p>
                 </div>
               </div>
+              <AlterationCustomerNoteDisplay :alteration="alteration" />
             </div>
           </IonCard>
         </IonCard>
@@ -188,7 +187,7 @@ import { useToast, ChatChannel } from "@/composables";
 import { useI18n } from "vue-i18n";
 import { apiClient } from "@/integration/api";
 import { useAuthStore } from "@/stores";
-import { ModelSegmenter, TranslatedName, StatusPill, SecondaryHeader, OrderTimeline, OrderChats, WaybillModal } from "@/components";
+import { ModelSegmenter, TranslatedName, StatusPill, SecondaryHeader, OrderTimeline, OrderChats, WaybillModal, AlterationCustomerNoteDisplay } from "@/components";
 import { ScrollText, Truck } from "lucide-vue-next";
 import { IonButton, IonCard, IonContent, IonIcon, IonPage, IonSpinner, onIonViewWillEnter } from "@ionic/vue";
 import { callOutline } from "ionicons/icons";

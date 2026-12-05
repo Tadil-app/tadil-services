@@ -175,6 +175,14 @@
           </p>
         </template>
       </div>
+
+      <AlterationCustomerNote
+        v-if="selectedAlteration"
+        :note="customerNote"
+        :voice="customerVoiceMessage"
+        @update:note="customerNote = $event"
+        @update:voice="customerVoiceMessage = $event"
+      />
     </div>
     <div class="space-y-4">
       <div
@@ -218,41 +226,23 @@ import { TranslatedName } from "@/components";
 import { DisplayAlterationDTO, InformationType } from "@/integration/dtos";
 import { IonButton, IonCheckbox, IonSelect, IonSelectOption } from "@ionic/vue";
 import { computed, ref, watch } from "vue";
-import type { SelectedAlteration } from "@/types/cart.types";
+import type { AlterationVoiceMessage, SelectedAlteration } from "@/types/cart.types";
+import AlterationCustomerNote from "./AlterationCustomerNote.vue";
 
 const props = defineProps<{
   alterations: DisplayAlterationDTO[];
   initialAlteration?: SelectedAlteration;
 }>();
 const emit = defineEmits<{
-  (
-    e: "confirm",
-    alteration: {
-      alterationId: string;
-      englishName: string;
-      arabicName: string;
-      hindiName: string;
-      urduName: string;
-      bengaliName: string;
-      price: number;
-      informations: {
-        informationId: string;
-        englishName: string;
-        arabicName: string;
-        hindiName: string;
-        urduName: string;
-        bengaliName: string;
-        unit?: string;
-        value?: string;
-      }[];
-    },
-  ): void;
+  (e: "confirm", alteration: SelectedAlteration): void;
   (e: "close"): void;
 }>();
 
 const selectedAlteration = ref<DisplayAlterationDTO>();
 const alterationForm = ref<DisplayAlterationDTO>();
 const validationErrors = ref<Record<string, boolean>>({});
+const customerNote = ref<string>();
+const customerVoiceMessage = ref<AlterationVoiceMessage>();
 
 watch(
   () => props.initialAlteration,
@@ -272,14 +262,30 @@ watch(
             formInfo.value = info.value;
           }
         });
+        customerNote.value = newVal.customerNote;
+        customerVoiceMessage.value = newVal.customerVoiceMessage;
       }
     } else {
       selectedAlteration.value = undefined;
       alterationForm.value = undefined;
+      customerNote.value = undefined;
+      customerVoiceMessage.value = undefined;
     }
   },
   { immediate: true }
 );
+
+async function clearCustomerVoiceFile() {
+  const path = customerVoiceMessage.value?.path;
+  customerVoiceMessage.value = undefined;
+  if (!path) return;
+  try {
+    const { Filesystem, Directory } = await import("@capacitor/filesystem");
+    await Filesystem.deleteFile({ path, directory: Directory.Data });
+  } catch {
+    // Best-effort cleanup of a local draft recording.
+  }
+}
 
 function onSelectAlteration() {
   validationErrors.value = {};
@@ -287,6 +293,11 @@ function onSelectAlteration() {
   alterationForm.value?.informations.forEach((information) => {
     information.value = undefined;
   });
+  // Changing the catalog type starts a fresh note/voice unless editing the same row.
+  if (!props.initialAlteration || props.initialAlteration.alterationId !== selectedAlteration.value?.id) {
+    customerNote.value = undefined;
+    void clearCustomerVoiceFile();
+  }
 }
 
 const extrasPrice = computed(() => {
@@ -311,6 +322,8 @@ function close() {
   selectedAlteration.value = undefined;
   alterationForm.value = undefined;
   validationErrors.value = {};
+  customerNote.value = undefined;
+  customerVoiceMessage.value = undefined;
   emit("close");
 }
 
@@ -331,6 +344,7 @@ function validate() {
 
 function confirm() {
   if (!alterationForm.value || !validate()) return;
+  const note = customerNote.value?.trim();
   emit("confirm", {
     alterationId: alterationForm.value.id,
     englishName: alterationForm.value.englishName,
@@ -351,6 +365,8 @@ function confirm() {
       type: info.type,
       extraDetails: info.extraDetails,
     })),
+    customerNote: note || undefined,
+    customerVoiceMessage: customerVoiceMessage.value,
   });
 }
 </script>

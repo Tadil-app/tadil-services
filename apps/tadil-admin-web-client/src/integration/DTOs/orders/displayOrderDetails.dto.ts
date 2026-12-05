@@ -27,6 +27,8 @@ export interface DisplayItemAlterationDTO {
   price: number;
   customCoordinates: OrderPointDto[];
   informations: DisplayItemInformationDTO[];
+  customerNote?: string | null;
+  customerVoiceMessageUrl?: string | null;
 }
 
 export interface DisplayOrderItemSectionDTO {

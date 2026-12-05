@@ -206,11 +206,22 @@
                       >
                         {{ section.englishName }}
                       </span>
-                      <div class="mt-1 space-y-0.5 ps-2 text-xs text-muted-foreground">
-                        <p v-for="alt in section.alterations" :key="alt.id">
-                          • {{ alt.englishName }} (+{{ alt.price }}
-                          {{ $t("common.currencies.ras") }})
-                        </p>
+                      <div class="mt-1 space-y-2 ps-2 text-xs text-muted-foreground">
+                        <div v-for="alt in section.alterations" :key="alt.id" class="space-y-1">
+                          <p>
+                            • {{ alt.englishName }} (+{{ alt.price }}
+                            {{ $t("common.currencies.ras") }})
+                          </p>
+                          <p v-if="alt.customerNote" class="rounded-md bg-muted px-2 py-1 text-foreground">
+                            {{ alt.customerNote }}
+                          </p>
+                          <audio
+                            v-if="alt.customerVoiceMessageUrl"
+                            :src="alt.customerVoiceMessageUrl"
+                            controls
+                            class="h-8 w-full max-w-xs"
+                          ></audio>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -236,11 +247,22 @@
                       {{ item.price }} {{ $t("common.currencies.ras") }}
                     </p>
                   </div>
-                  <div class="mt-2 space-y-0.5 ps-2 text-xs text-muted-foreground">
-                    <p v-for="alt in item.alterations" :key="alt.id">
-                      • {{ alt.englishName }} (+{{ alt.price }}
-                      {{ $t("common.currencies.ras") }})
-                    </p>
+                  <div class="mt-2 space-y-2 ps-2 text-xs text-muted-foreground">
+                    <div v-for="alt in item.alterations" :key="alt.id" class="space-y-1">
+                      <p>
+                        • {{ alt.englishName }} (+{{ alt.price }}
+                        {{ $t("common.currencies.ras") }})
+                      </p>
+                      <p v-if="alt.customerNote" class="rounded-md bg-muted px-2 py-1 text-foreground">
+                        {{ alt.customerNote }}
+                      </p>
+                      <audio
+                        v-if="alt.customerVoiceMessageUrl"
+                        :src="alt.customerVoiceMessageUrl"
+                        controls
+                        class="h-8 w-full max-w-xs"
+                      ></audio>
+                    </div>
                   </div>
                 </div>
               </div>

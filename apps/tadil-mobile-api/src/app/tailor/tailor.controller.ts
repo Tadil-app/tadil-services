@@ -280,31 +280,34 @@ export class TailorController {
         imageFileUrl: signedFileUrl(item.imageFileId),
         sections: item.sections.map((section: any) => ({
           ...section,
-          alterations: section.alterations.map((alt: any) => ({
-            ...alt,
-            informations: alt.informations.map((info: any) => ({
-              ...info,
-              type: info.type as InformationType,
-              unit: info.unit ?? undefined,
-              extraDetails: info.extraDetails,
-            })),
-          })),
+          alterations: section.alterations.map((alt: any) =>
+            mapAlteration(alt)
+          ),
         })),
       })),
       customItems: order.customItems.map((item: any) => ({
         ...item,
         imageFileUrl: signedFileUrl(item.imageFileId),
-        alterations: item.alterations.map((alt: any) => ({
-          ...alt,
-          informations: alt.informations.map((info: any) => ({
-            ...info,
-            type: info.type as InformationType,
-            unit: info.unit ?? undefined,
-            extraDetails: info.extraDetails,
-          })),
-        })),
+        alterations: item.alterations.map((alt: any) => mapAlteration(alt)),
       })),
       history: order.history || [],
     };
   }
+}
+
+function mapAlteration(alt: any) {
+  const { customerVoiceMessageFileId, ...rest } = alt;
+  return {
+    ...rest,
+    customerNote: alt.customerNote ?? null,
+    customerVoiceMessageUrl: customerVoiceMessageFileId
+      ? signedFileUrl(customerVoiceMessageFileId)
+      : null,
+    informations: alt.informations.map((info: any) => ({
+      ...info,
+      type: info.type as InformationType,
+      unit: info.unit ?? undefined,
+      extraDetails: info.extraDetails,
+    })),
+  };
 }

@@ -82,6 +82,7 @@
                       <p v-else>{{ information.value }} {{ information.unit ? $t("common.units." + information.unit) : "" }}</p>
                     </div>
                   </div>
+                  <AlterationCustomerNoteDisplay :alteration="alteration" />
                 </div>
               </div>
             </div>
@@ -104,6 +105,7 @@
                   <p v-else class="truncate">{{ information.value }} {{ information.unit ? $t("common.units." + information.unit) : "" }}</p>
                 </div>
               </div>
+              <AlterationCustomerNoteDisplay :alteration="alteration" />
             </div>
           </IonCard>
         </IonCard>
@@ -162,7 +164,7 @@ import { formatDate, getCourierTrip, openExternalUrl } from "@/utils";
 import { useToast, ChatChannel } from "@/composables";
 import { apiClient } from "@/integration/api";
 import { useAuthStore } from "@/stores";
-import { ModelSegmenter, TranslatedName, StatusPill, SecondaryHeader, OrderTimeline, OrderChats, WaybillModal } from "@/components";
+import { ModelSegmenter, TranslatedName, StatusPill, SecondaryHeader, OrderTimeline, OrderChats, WaybillModal, AlterationCustomerNoteDisplay } from "@/components";
 import { useI18n } from "vue-i18n";
 import { IonButton, IonCard, IonContent, IonPage, IonSpinner } from "@ionic/vue";
 import TripRouteCard from "./components/TripRouteCard.vue";

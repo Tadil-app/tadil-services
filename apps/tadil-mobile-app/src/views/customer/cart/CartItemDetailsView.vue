@@ -137,6 +137,11 @@ async function handleConfirmEdit(updatedAlt: SelectedAlteration) {
     if (targetSection) {
       const index = targetSection.alterations.findIndex(a => a.alterationId === alterationId);
       if (index !== -1) {
+        const previousVoicePath = targetSection.alterations[index].customerVoiceMessage?.path;
+        const nextVoicePath = updatedAlt.customerVoiceMessage?.path;
+        if (previousVoicePath && previousVoicePath !== nextVoicePath) {
+          await cartStore.deleteLocalVoiceFile(previousVoicePath);
+        }
         targetSection.alterations[index] = updatedAlt;
         await cartStore.saveCart();
       }
@@ -152,6 +157,10 @@ async function handleDeleteAlteration(imageId: string, sectionId: string, altera
   if (image) {
     const section = image.sections.find(s => s.sectionId === sectionId);
     if (section) {
+      const removed = section.alterations.find(a => a.alterationId === alterationId);
+      if (removed?.customerVoiceMessage?.path) {
+        await cartStore.deleteLocalVoiceFile(removed.customerVoiceMessage.path);
+      }
       section.alterations = section.alterations.filter(a => a.alterationId !== alterationId);
       
       // Cleanup empty sections/images

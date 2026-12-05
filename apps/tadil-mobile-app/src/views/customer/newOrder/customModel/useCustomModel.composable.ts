@@ -1,6 +1,7 @@
 import { useToast } from "@/composables";
 import { apiClient } from "@/integration/api";
 import { DisplayAlterationDTO, Point } from "@/integration/dtos";
+import { Filesystem, Directory } from "@capacitor/filesystem";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { calculateConfigurationPrice } from "@/utils";
@@ -100,6 +101,11 @@ export function useCustomModel() {
   function removeAlteration(pinpointId: string, alterationId: string) {
     const pinpoint = pinpoints.value.find((p) => p.id === pinpointId);
     if (pinpoint) {
+      const removed = pinpoint.alterations.find((a) => a.alterationId === alterationId);
+      const voicePath = removed?.customerVoiceMessage?.path;
+      if (voicePath) {
+        void Filesystem.deleteFile({ path: voicePath, directory: Directory.Data }).catch(() => undefined);
+      }
       pinpoint.alterations = pinpoint.alterations.filter(
         (a) => a.alterationId !== alterationId,
       );
@@ -110,6 +116,13 @@ export function useCustomModel() {
   }
 
   function removePinpoint(id: string) {
+    const pinpoint = pinpoints.value.find((p) => p.id === id);
+    for (const alt of pinpoint?.alterations ?? []) {
+      const voicePath = alt.customerVoiceMessage?.path;
+      if (voicePath) {
+        void Filesystem.deleteFile({ path: voicePath, directory: Directory.Data }).catch(() => undefined);
+      }
+    }
     pinpoints.value = pinpoints.value.filter((p) => p.id !== id);
   }
 

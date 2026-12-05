@@ -87,6 +87,19 @@ export const chatFileUploadOptions = {
   fileFilter: filterChatFiles,
 };
 
+/** Customer cart uploads: order photos and checkout voice notes. */
+export const customerFileUploadOptions = {
+  limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+  storage: diskStorage({
+    destination: './uploads',
+    filename: (_req, file, cb) => {
+      const fileExtension = extname(file.originalname);
+      cb(null, uuidv4() + fileExtension);
+    },
+  }),
+  fileFilter: filterChatFiles,
+};
+
 export async function cleanupLocalFile(filePath: string) {
   try {
     await promises.unlink(filePath);

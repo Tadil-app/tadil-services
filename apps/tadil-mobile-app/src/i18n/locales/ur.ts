@@ -252,6 +252,18 @@ export const ur = {
     extrasPrice: "اضافی قیمت",
     price: "کل قیمت",
     noMoreAlterations: "اس حصے کے لیے مزید کوئی تبدیلی دستیاب نہیں ہے",
+    customerNote: {
+      title: "اس تبدیلی کے لیے نوٹ",
+      hint: "اختیاری۔ متنی نوٹ یا صوتی پیغام شامل کریں۔",
+      textTab: "متن",
+      voiceTab: "آواز",
+      placeholder: "مختصر نوٹ لکھیں…",
+      clearText: "نوٹ صاف کریں",
+      record: "صوتی پیغام ریکارڈ کریں",
+      removeVoice: "ہٹائیں",
+      rerecord: "دوبارہ ریکارڈ کریں",
+      listen: "گاہک کا نوٹ",
+    },
   },
   cart: {
     title: "کارٹ",

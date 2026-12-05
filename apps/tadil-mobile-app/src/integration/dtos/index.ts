@@ -121,6 +121,8 @@ export interface DisplayItemAlterationDTO {
   price: number;
   customCoordinates: DisplayOrderDtoPoint[];
   informations: DisplayItemInformationDTO[];
+  customerNote?: string | null;
+  customerVoiceMessageUrl?: string | null;
 }
 
 export interface DisplayOrderItemSectionDTO {

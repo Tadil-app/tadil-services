@@ -182,6 +182,10 @@ model OrderItemAlteration {
     price             Float
     /// ![{x: number; y:number}]
     customCoordinates Json[]
+    /// Optional customer text note for this alteration.
+    customerNote               String?
+    /// Optional customer voice note file id for this alteration.
+    customerVoiceMessageFileId String?
 
     informations       OrderItemAlterationInformation[]
     orderItemSectionId String?

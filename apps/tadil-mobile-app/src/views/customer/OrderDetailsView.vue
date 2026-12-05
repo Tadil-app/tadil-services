@@ -53,6 +53,7 @@
                       <p v-else>{{ information.value }} {{ information.unit ? $t("common.units." + information.unit) : "" }}</p>
                     </div>
                   </div>
+                  <AlterationCustomerNoteDisplay :alteration="alteration" />
                 </div>
               </div>
               <div class="font-semibold text-secondary text-lg p-2">
@@ -76,6 +77,7 @@
                   <p class="truncate">{{ information.value }} {{ information.unit ? $t("common.units." + information.unit) : "" }}</p>
                 </div>
               </div>
+              <AlterationCustomerNoteDisplay :alteration="alteration" />
             </div>
             <div class="border-t border-border font-semibold text-secondary text-lg p-2">
               {{ $t("common.price") }}: {{ item.price }} {{ $t("common.currencies.sar") }}
@@ -171,7 +173,7 @@ import { createTailorOrderDeepLink, formatDate, openExternalUrl } from "@/utils"
 import { useToast } from "@/composables";
 import { useI18n } from "vue-i18n";
 import { apiClient } from "@/integration/api";
-import { ModelSegmenter, TranslatedName, StatusPill, SecondaryHeader, OrderTimeline, Chat } from "@/components";
+import { ModelSegmenter, TranslatedName, StatusPill, SecondaryHeader, OrderTimeline, Chat, AlterationCustomerNoteDisplay } from "@/components";
 import {
   IonSegment,
   IonSegmentButton,

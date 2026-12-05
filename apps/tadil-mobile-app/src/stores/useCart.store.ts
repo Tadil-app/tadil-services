@@ -4,10 +4,71 @@ import { Preferences } from "@capacitor/preferences";
 import { v4 as uuidv4 } from "uuid";
 import type { DisplayModelDTO } from "@/integration/dtos";
 import { calculateConfigurationPrice } from "@/utils";
-import type { CartItem, CartItemConfiguration } from "@/types/cart.types";
+import type {
+  AlterationVoiceMessage,
+  CartItem,
+  CartItemConfiguration,
+  SelectedAlteration,
+} from "@/types/cart.types";
 import { apiClient } from "@/integration/api";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { fileIdFromUrl } from "@/utils/media.util";
+
+const CART_VOICE_PREFS_KEY = "cartVoiceMessage";
+
+async function uploadLocalVoice(
+  voice: AlterationVoiceMessage
+): Promise<{ remoteUrl: string; path: string }> {
+  const { data: base64Data } = await Filesystem.readFile({
+    path: voice.path,
+    directory: Directory.Data,
+  });
+  const blob = await (
+    await fetch(`data:${voice.mimeType};base64,${base64Data}`)
+  ).blob();
+  const file = new File([blob], voice.path, {
+    type: voice.mimeType || blob.type,
+  });
+  const { data: remoteUrl } = await apiClient.customerControllerUploadFile({ file });
+  return { remoteUrl, path: voice.path };
+}
+
+async function mapAlterationForOrder(alt: SelectedAlteration) {
+  let customerVoiceMessageFileId: string | undefined;
+  let localVoicePath: string | undefined;
+  if (alt.customerVoiceMessage) {
+    const uploaded = await uploadLocalVoice(alt.customerVoiceMessage);
+    customerVoiceMessageFileId = uploaded.remoteUrl;
+    localVoicePath = uploaded.path;
+  }
+  return {
+    payload: {
+      id: uuidv4(),
+      price: alt.price,
+      englishName: alt.englishName,
+      arabicName: alt.arabicName,
+      urduName: alt.urduName,
+      hindiName: alt.hindiName,
+      bengaliName: alt.bengaliName,
+      customerNote: alt.customerNote?.trim() || undefined,
+      customerVoiceMessageFileId,
+      customCoordinates: [] as { x: number; y: number }[],
+      informations: alt.informations.map((info) => ({
+        id: uuidv4(),
+        englishName: info.englishName,
+        arabicName: info.arabicName,
+        urduName: info.urduName,
+        hindiName: info.hindiName,
+        bengaliName: info.bengaliName,
+        value: info.value || "",
+        unit: info.unit || "",
+        type: info.type || "text",
+        extraDetails: info.extraDetails,
+      })),
+    },
+    localVoicePath,
+  };
+}
 
 export const useCartStore = defineStore("cart", () => {
   const items = ref<CartItem[]>([]);
@@ -25,6 +86,8 @@ export const useCartStore = defineStore("cart", () => {
     if (value) {
       items.value = JSON.parse(value);
     }
+    // Drop leftover order-level cart voice prefs from the previous feature.
+    await Preferences.remove({ key: CART_VOICE_PREFS_KEY });
   }
 
   async function saveCart() {
@@ -32,6 +95,25 @@ export const useCartStore = defineStore("cart", () => {
       key: "cart",
       value: JSON.stringify(items.value),
     });
+  }
+
+  async function deleteLocalVoiceFile(path?: string) {
+    if (!path) return;
+    try {
+      await Filesystem.deleteFile({ path, directory: Directory.Data });
+    } catch (e) {
+      console.warn("Failed to delete alteration voice file", path, e);
+    }
+  }
+
+  function collectVoicePaths(configuration: CartItemConfiguration): string[] {
+    return configuration.modelImages.flatMap((img) =>
+      img.sections.flatMap((sec) =>
+        sec.alterations
+          .map((alt) => alt.customerVoiceMessage?.path)
+          .filter((path): path is string => Boolean(path))
+      )
+    );
   }
 
   async function addItem(model: DisplayModelDTO, configuration: CartItemConfiguration) {
@@ -52,152 +134,161 @@ export const useCartStore = defineStore("cart", () => {
   }
 
   async function removeItem(id: string) {
-    items.value = items.value.filter((item) => item.id !== id);
+    const item = items.value.find((entry) => entry.id === id);
+    if (item) {
+      await Promise.all(collectVoicePaths(item.configuration).map(deleteLocalVoiceFile));
+    }
+    items.value = items.value.filter((entry) => entry.id !== id);
     await saveCart();
   }
 
   async function clearCart() {
+    const paths = items.value.flatMap((item) => collectVoicePaths(item.configuration));
     items.value = [];
     await saveCart();
+    await Promise.all(paths.map(deleteLocalVoiceFile));
   }
 
   async function createOrder(addressId: string) {
     const localFilePathsToDelete: string[] = [];
 
     // 1. Process custom items and upload local images
-    const processedItems = await Promise.all(items.value.map(async (item) => {
-      // Skip processing for predefined items (they don't start with 'custom-')
-      if (!item.model.id.startsWith('custom-')) {
-        return { model: item.model, configuration: item.configuration };
-      }
+    const processedItems = await Promise.all(
+      items.value.map(async (item) => {
+        if (!item.model.id.startsWith("custom-")) {
+          return { model: item.model, configuration: item.configuration };
+        }
 
-      const configuration = JSON.parse(JSON.stringify(item.configuration)) as CartItemConfiguration;
-      const model = JSON.parse(JSON.stringify(item.model)) as DisplayModelDTO;
+        const configuration = JSON.parse(
+          JSON.stringify(item.configuration)
+        ) as CartItemConfiguration;
+        const model = JSON.parse(JSON.stringify(item.model)) as DisplayModelDTO;
 
-      // Check if thumbnail is local
-      if (model.thumbnailImageUrl?.startsWith('file://')) {
-        const path = model.thumbnailImageUrl.split('/').pop()!;
-        const { data: base64Data } = await Filesystem.readFile({
-          path,
-          directory: Directory.Data
-        });
-        const blob = await (await fetch(`data:image/jpeg;base64,${base64Data}`)).blob();
-        const file = new File([blob], path, { type: blob.type });
-        const { data: remoteUrl } = await apiClient.customerControllerUploadFile({ file });
-        model.thumbnailImageUrl = remoteUrl;
-        localFilePathsToDelete.push(path);
-      }
-
-      // Check all section images
-      await Promise.all(configuration.modelImages.map(async (img) => {
-        if (img.imageUrl.startsWith('file://')) {
-          const path = img.imageUrl.split('/').pop()!;
+        if (model.thumbnailImageUrl?.startsWith("file://")) {
+          const path = model.thumbnailImageUrl.split("/").pop()!;
           const { data: base64Data } = await Filesystem.readFile({
             path,
-            directory: Directory.Data
+            directory: Directory.Data,
           });
           const blob = await (await fetch(`data:image/jpeg;base64,${base64Data}`)).blob();
           const file = new File([blob], path, { type: blob.type });
           const { data: remoteUrl } = await apiClient.customerControllerUploadFile({ file });
-          img.imageUrl = remoteUrl;
-          if (!localFilePathsToDelete.includes(path)) localFilePathsToDelete.push(path);
+          model.thumbnailImageUrl = remoteUrl;
+          localFilePathsToDelete.push(path);
         }
-      }));
 
-      return { model, configuration };
-    }));
+        await Promise.all(
+          configuration.modelImages.map(async (img) => {
+            if (img.imageUrl.startsWith("file://")) {
+              const path = img.imageUrl.split("/").pop()!;
+              const { data: base64Data } = await Filesystem.readFile({
+                path,
+                directory: Directory.Data,
+              });
+              const blob = await (await fetch(`data:image/jpeg;base64,${base64Data}`)).blob();
+              const file = new File([blob], path, { type: blob.type });
+              const { data: remoteUrl } = await apiClient.customerControllerUploadFile({ file });
+              img.imageUrl = remoteUrl;
+              if (!localFilePathsToDelete.includes(path)) localFilePathsToDelete.push(path);
+            }
+          })
+        );
 
-    // 2. Map internal cart items to backend DTO structure
-    const predefinedItems = processedItems.filter(({ model }) => !model.id.startsWith('custom-'));
-    const customItems = processedItems.filter(({ model }) => model.id.startsWith('custom-'));
+        return { model, configuration };
+      })
+    );
+
+    const predefinedItems = processedItems.filter(
+      ({ model }) => !model.id.startsWith("custom-")
+    );
+    const customItems = processedItems.filter(({ model }) =>
+      model.id.startsWith("custom-")
+    );
+
+    const predefinedPayload = await Promise.all(
+      predefinedItems.map(async ({ model, configuration }) => {
+        const sections = await Promise.all(
+          configuration.modelImages.flatMap((img) =>
+            img.sections.map(async (sec) => {
+              const alterations = await Promise.all(
+                sec.alterations.map(async (alt) => {
+                  const mapped = await mapAlterationForOrder(alt);
+                  if (mapped.localVoicePath) {
+                    localFilePathsToDelete.push(mapped.localVoicePath);
+                  }
+                  return mapped.payload;
+                })
+              );
+              return {
+                id: uuidv4(),
+                englishName: sec.englishName,
+                arabicName: sec.arabicName,
+                urduName: sec.urduName,
+                hindiName: sec.hindiName,
+                bengaliName: sec.bengaliName,
+                imageFileId: fileIdFromUrl(img.imageUrl),
+                coordinates: sec.coordinates,
+                alterations,
+              };
+            })
+          )
+        );
+
+        return {
+          id: uuidv4(),
+          price: calculateConfigurationPrice(configuration),
+          englishName: model.englishName,
+          arabicName: model.arabicName,
+          urduName: model.urduName,
+          hindiName: model.hindiName,
+          bengaliName: model.bengaliName,
+          imageFileId: fileIdFromUrl(model.thumbnailImageUrl),
+          sections,
+        };
+      })
+    );
+
+    const customPayload = await Promise.all(
+      customItems.map(async ({ model, configuration }) => {
+        const alterations = await Promise.all(
+          configuration.modelImages.flatMap((img) =>
+            img.sections.flatMap((sec) =>
+              sec.alterations.map(async (alt) => {
+                const mapped = await mapAlterationForOrder(alt);
+                if (mapped.localVoicePath) {
+                  localFilePathsToDelete.push(mapped.localVoicePath);
+                }
+                return {
+                  ...mapped.payload,
+                  customCoordinates: sec.coordinates,
+                };
+              })
+            )
+          )
+        );
+
+        return {
+          id: uuidv4(),
+          price: calculateConfigurationPrice(configuration),
+          imageFileId: fileIdFromUrl(model.thumbnailImageUrl),
+          alterations,
+        };
+      })
+    );
 
     const payload = {
       addressId,
-      items: predefinedItems.map(({ model, configuration }) => ({
-        id: uuidv4(),
-        price: calculateConfigurationPrice(configuration),
-        englishName: model.englishName,
-        arabicName: model.arabicName,
-        urduName: model.urduName,
-        hindiName: model.hindiName,
-        bengaliName: model.bengaliName,
-        imageFileId: fileIdFromUrl(model.thumbnailImageUrl),
-        sections: configuration.modelImages.flatMap((img) =>
-          img.sections.map((sec) => ({
-            id: uuidv4(),
-            englishName: sec.englishName,
-            arabicName: sec.arabicName,
-            urduName: sec.urduName,
-            hindiName: sec.hindiName,
-            bengaliName: sec.bengaliName,
-            imageFileId: fileIdFromUrl(img.imageUrl),
-            coordinates: sec.coordinates,
-            alterations: sec.alterations.map((alt) => ({
-              id: uuidv4(),
-              price: alt.price,
-              englishName: alt.englishName,
-              arabicName: alt.arabicName,
-              urduName: alt.urduName,
-              hindiName: alt.hindiName,
-              bengaliName: alt.bengaliName,
-              customCoordinates: [],
-              informations: alt.informations.map((info) => ({
-                id: uuidv4(),
-                englishName: info.englishName,
-                arabicName: info.arabicName,
-                urduName: info.urduName,
-                hindiName: info.hindiName,
-                bengaliName: info.bengaliName,
-                value: info.value || "",
-                unit: info.unit || "",
-                type: info.type || "text",
-                extraDetails: info.extraDetails,
-              })),
-            })),
-          })),
-        ),
-      })),
-      customItems: customItems.map(({ model, configuration }) => ({
-        id: uuidv4(),
-        price: calculateConfigurationPrice(configuration),
-        imageFileId: fileIdFromUrl(model.thumbnailImageUrl),
-        alterations: configuration.modelImages.flatMap((img) =>
-          img.sections.flatMap((sec) =>
-            sec.alterations.map((alt) => ({
-              id: uuidv4(),
-              price: alt.price,
-              englishName: alt.englishName,
-              arabicName: alt.arabicName,
-              urduName: alt.urduName,
-              hindiName: alt.hindiName,
-              bengaliName: alt.bengaliName,
-              customCoordinates: sec.coordinates, // Taps are points
-              informations: alt.informations.map((info) => ({
-                id: uuidv4(),
-                englishName: info.englishName,
-                arabicName: info.arabicName,
-                urduName: info.urduName,
-                hindiName: info.hindiName,
-                bengaliName: info.bengaliName,
-                value: info.value || "",
-                unit: info.unit || "",
-                type: info.type || "text",
-                extraDetails: info.extraDetails,
-              })),
-            })),
-          ),
-        ),
-      })),
+      items: predefinedPayload,
+      customItems: customPayload,
     };
 
     const { data } = await apiClient.customerControllerCreateOrder(payload);
 
-    // 3. Cleanup local files after successful order creation
     for (const path of localFilePathsToDelete) {
       try {
         await Filesystem.deleteFile({
           path,
-          directory: Directory.Data
+          directory: Directory.Data,
         });
       } catch (e) {
         console.warn("Failed to delete local file", path, e);
@@ -212,25 +303,16 @@ export const useCartStore = defineStore("cart", () => {
     await Preferences.remove({ key: "pendingOrderReference" });
   }
 
-  /**
-   * Confirms a paid Moyasar payment. The order id is optional because the
-   * payment carries it in its metadata; this lets a device that lost its
-   * pending order confirm what it paid for.
-   */
   async function confirmPayment(paymentId: string, orderId?: string) {
-    const { data } = await apiClient.customerControllerConfirmPayment({ paymentId, orderId });
+    const { data } = await apiClient.customerControllerConfirmPayment({
+      paymentId,
+      orderId,
+    });
     await clearPendingOrder();
     await clearCart();
     return data;
   }
 
-  /**
-   * Settles the checkout we lost track of. The server asks Moyasar: a paid
-   * payment confirms the order (and we clear the cart), an unpaid order is
-   * dropped, and an order whose payment is still processing is kept. On a
-   * network/provider error we keep the local state so the next attempt can
-   * retry.
-   */
   async function reconcilePendingOrder(): Promise<
     "confirmed" | "abandoned" | "pending" | "missing" | "none" | "error"
   > {
@@ -239,14 +321,14 @@ export const useCartStore = defineStore("cart", () => {
 
     let status: "confirmed" | "abandoned" | "pending" | "missing";
     try {
-      ({ data: { status } } = await apiClient.customerControllerReconcilePendingOrder(orderId));
+      ({ data: { status } } = await apiClient.customerControllerReconcilePendingOrder(
+        orderId
+      ));
     } catch (error) {
       console.error("Failed to reconcile pending order", error);
       return "error";
     }
 
-    // Keep the local id while the payment is still processing so a later
-    // reconcile can finish the job.
     if (status !== "pending") {
       await clearPendingOrder();
     }
@@ -269,5 +351,6 @@ export const useCartStore = defineStore("cart", () => {
     createOrder,
     confirmPayment,
     reconcilePendingOrder,
+    deleteLocalVoiceFile,
   };
 });

@@ -8,6 +8,7 @@ import OrderTimeline from "./OrderTimeline.vue";
 import SecondaryHeader from "./SecondaryHeader.vue";
 import EmptyState from "./EmptyState.vue";
 import WaybillModal from "./WaybillModal.vue";
+import AlterationCustomerNoteDisplay from "./AlterationCustomerNoteDisplay.vue";
 
 export {
   ImageInput,
@@ -20,4 +21,5 @@ export {
   SecondaryHeader,
   EmptyState,
   WaybillModal,
+  AlterationCustomerNoteDisplay,
 };
