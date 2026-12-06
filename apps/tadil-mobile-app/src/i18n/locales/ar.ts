@@ -254,10 +254,7 @@ export const ar = {
     price: "السعر الإجمالي",
     noMoreAlterations: "لا توجد تعديلات إضافية متاحة لهذا القسم",
     customerNote: {
-      textTitle: "اضافة ملاحظة",
       voiceTitle: "إضافة ملاحظة صوتية",
-      placeholder: "اكتب ملاحظة قصيرة…",
-      clearText: "مسح الملاحظة",
       record: "تسجيل رسالة صوتية",
       removeVoice: "حذف",
       rerecord: "إعادة التسجيل",
