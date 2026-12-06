@@ -172,6 +172,9 @@ export const ar = {
       deleteInUseError:
         "لا يمكن حذف هذا العنوان أثناء وجود طلب قيد التنفيذ.",
       deleteError: "فشل حذف العنوان",
+      updateInUseError:
+        "لا يمكن تعديل هذا العنوان أثناء وجود طلب قيد التنفيذ.",
+      updateAddressError: "فشل حفظ العنوان",
     },
     preferences: {
       title: "التفضيلات",

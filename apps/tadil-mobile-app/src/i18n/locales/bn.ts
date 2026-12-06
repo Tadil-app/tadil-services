@@ -173,6 +173,9 @@ export const bn = {
       deleteInUseError:
         "অর্ডার চলাকালীন আপনি এই ঠিকানা মুছতে পারবেন না।",
       deleteError: "ঠিকানা মুছতে ব্যর্থ",
+      updateInUseError:
+        "অর্ডার চলাকালীন আপনি এই ঠিকানা সম্পাদনা করতে পারবেন না।",
+      updateAddressError: "ঠিকানা সংরক্ষণ করতে ব্যর্থ",
     },
     preferences: {
       title: "পছন্দসমূহ",

@@ -172,6 +172,9 @@ export const ur = {
       deleteInUseError:
         "آرڈر جاری رہنے تک آپ یہ پتہ حذف نہیں کر سکتے۔",
       deleteError: "پتہ حذف کرنے میں ناکامی",
+      updateInUseError:
+        "آرڈر جاری رہنے تک آپ یہ پتہ ترمیم نہیں کر سکتے۔",
+      updateAddressError: "پتہ محفوظ کرنے میں ناکامی",
     },
     preferences: {
       title: "ترجیحات",
