@@ -278,6 +278,8 @@ export const ur = {
     alteration: "الٹریشن/تبدیلی",
     price: "قیمت",
     itemsCount: "کل اشیاء",
+    pickupDeliveryFee: "پک اپ اور ڈیلیوری فیس",
+    free: "مفت",
     totalPrice: "کل قیمت",
     clearAll: "سب صاف کریں",
     clearConfirmMessage: "کیا آپ واقعی اپنا کارٹ خالی کرنا چاہتے ہیں؟ اس عمل کو واپس نہیں لیا جا سکتا۔",

@@ -27,7 +27,10 @@
 
     <IonFooter v-if="cartStore.itemsCount > 0" class="cart-footer">
       <div class="cart-footer__content">
-        <div class="cart-summary">
+        <div v-if="!totalsReady" class="cart-summary cart-summary--loading">
+          <IonSpinner name="crescent" color="primary" />
+        </div>
+        <div v-else class="cart-summary">
           <div class="cart-summary__row">
             <p>{{ $t("cart.itemsCount") }}</p>
             <strong>{{ cartStore.itemsCount }}</strong>
@@ -38,12 +41,15 @@
           </div>
           <div class="cart-summary__row">
             <p>{{ $t("cart.pickupDeliveryFee") }}</p>
-            <strong>{{ deliveryFee ?? "…" }} {{ $t("common.currencies.sar") }}</strong>
+            <strong>
+              <template v-if="deliveryFee === 0">{{ $t("cart.free") }}</template>
+              <template v-else>{{ deliveryFee }} {{ $t("common.currencies.sar") }}</template>
+            </strong>
           </div>
           <div class="cart-summary__row cart-summary__total">
             <p>{{ $t("cart.totalPrice") }}</p>
             <strong>
-              {{ deliveryFee == null ? "…" : Math.round((cartStore.totalPrice + deliveryFee) * 100) / 100 }}
+              {{ Math.round((cartStore.totalPrice + (deliveryFee ?? 0)) * 100) / 100 }}
               {{ $t("common.currencies.sar") }}
             </strong>
           </div>
@@ -53,7 +59,15 @@
           <IonButton fill="outline" color="primary" @click="confirmClearCart">
             {{ $t("cart.clearAll") }}
           </IonButton>
-          <IonButton fill="solid" color="primary" router-link="/customer/checkout">
+          <IonButton
+            fill="solid"
+            color="primary"
+            class="cart-checkout-button"
+            :class="{ 'cart-checkout-button--disabled': !totalsReady }"
+            :disabled="!totalsReady"
+            :aria-disabled="!totalsReady"
+            @click="goToCheckout"
+          >
             {{ $t("cart.checkout") }}
           </IonButton>
         </div>
@@ -63,14 +77,22 @@
 </template>
 
 <script setup lang="ts">
-import { IonButton, IonContent, IonFooter, IonPage, alertController, onIonViewWillEnter } from "@ionic/vue";
+import {
+  IonButton,
+  IonContent,
+  IonFooter,
+  IonPage,
+  IonSpinner,
+  alertController,
+  onIonViewWillEnter,
+} from "@ionic/vue";
 import { ShoppingBag } from "lucide-vue-next";
 import { useCartStore } from "@/stores";
 import CartItem from "./components/CartItem.vue";
 import { useRouter } from "vue-router";
 import { SecondaryHeader, EmptyState } from "@/components";
 import { useI18n } from "vue-i18n";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { apiClient } from "@/integration/api";
 
 const cartStore = useCartStore();
@@ -79,6 +101,7 @@ const { t } = useI18n();
 
 // Null while loading. The server recomputes it when the order is created.
 const deliveryFee = ref<number | null>(null);
+const totalsReady = computed(() => deliveryFee.value !== null);
 
 async function loadDeliveryFee() {
   const itemsTotal = cartStore.totalPrice;
@@ -96,6 +119,11 @@ async function loadDeliveryFee() {
 watch(() => cartStore.totalPrice, loadDeliveryFee);
 // Ionic caches this page; re-read on every visit to pick up fee setting changes.
 onIonViewWillEnter(loadDeliveryFee);
+
+function goToCheckout() {
+  if (!totalsReady.value) return;
+  router.push("/customer/checkout");
+}
 
 async function confirmClearCart() {
   const alert = await alertController.create({
@@ -144,6 +172,13 @@ async function confirmClearCart() {
   background: #fff5f6;
 }
 
+.cart-summary--loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 168px;
+}
+
 .cart-summary__row {
   display: flex;
   align-items: center;
@@ -183,5 +218,10 @@ async function confirmClearCart() {
   margin: 0;
   font-size: 17px;
   font-weight: 600;
+}
+
+.cart-checkout-button--disabled {
+  opacity: 0.45;
+  pointer-events: none;
 }
 </style>

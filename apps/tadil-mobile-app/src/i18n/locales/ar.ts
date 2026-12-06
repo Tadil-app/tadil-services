@@ -281,6 +281,7 @@ export const ar = {
     itemsCount: "إجمالي القطع",
     alterationFeesTotal: "اجمالي رسوم التعديل",
     pickupDeliveryFee: "رسوم الاستلام والتسليم",
+    free: "مجاني",
     totalPrice: "السعر الإجمالي",
     clearAll: "مسح الكل",
     clearConfirmMessage: "هل أنت متأكد أنك تريد تفريغ عربة التسوق؟ لا يمكن التراجع عن هذا الإجراء.",
@@ -328,7 +329,7 @@ export const ar = {
     },
     orderInfo: {
       itemsTotal: "إجمالي القطع:",
-      transportationFee: "رسوم النقل:",
+      transportationFee: "رسوم الاستلام والتسليم:",
       reference: "مرجع الطلب:",
       totalAmount: "المبلغ الإجمالي:",
     },
