@@ -178,9 +178,7 @@
 
       <AlterationCustomerNote
         v-if="selectedAlteration"
-        :note="customerNote"
         :voice="customerVoiceMessage"
-        @update:note="customerNote = $event"
         @update:voice="customerVoiceMessage = $event"
       />
     </div>
@@ -241,7 +239,6 @@ const emit = defineEmits<{
 const selectedAlteration = ref<DisplayAlterationDTO>();
 const alterationForm = ref<DisplayAlterationDTO>();
 const validationErrors = ref<Record<string, boolean>>({});
-const customerNote = ref<string>();
 const customerVoiceMessage = ref<AlterationVoiceMessage>();
 
 watch(
@@ -262,13 +259,11 @@ watch(
             formInfo.value = info.value;
           }
         });
-        customerNote.value = newVal.customerNote;
         customerVoiceMessage.value = newVal.customerVoiceMessage;
       }
     } else {
       selectedAlteration.value = undefined;
       alterationForm.value = undefined;
-      customerNote.value = undefined;
       customerVoiceMessage.value = undefined;
     }
   },
@@ -293,9 +288,8 @@ function onSelectAlteration() {
   alterationForm.value?.informations.forEach((information) => {
     information.value = undefined;
   });
-  // Changing the catalog type starts a fresh note/voice unless editing the same row.
+  // Changing the catalog type starts a fresh voice note unless editing the same row.
   if (!props.initialAlteration || props.initialAlteration.alterationId !== selectedAlteration.value?.id) {
-    customerNote.value = undefined;
     void clearCustomerVoiceFile();
   }
 }
@@ -322,7 +316,6 @@ function close() {
   selectedAlteration.value = undefined;
   alterationForm.value = undefined;
   validationErrors.value = {};
-  customerNote.value = undefined;
   customerVoiceMessage.value = undefined;
   emit("close");
 }
@@ -344,7 +337,6 @@ function validate() {
 
 function confirm() {
   if (!alterationForm.value || !validate()) return;
-  const note = customerNote.value?.trim();
   emit("confirm", {
     alterationId: alterationForm.value.id,
     englishName: alterationForm.value.englishName,
@@ -365,7 +357,6 @@ function confirm() {
       type: info.type,
       extraDetails: info.extraDetails,
     })),
-    customerNote: note || undefined,
     customerVoiceMessage: customerVoiceMessage.value,
   });
 }

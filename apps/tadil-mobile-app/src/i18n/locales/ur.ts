@@ -253,10 +253,7 @@ export const ur = {
     price: "کل قیمت",
     noMoreAlterations: "اس حصے کے لیے مزید کوئی تبدیلی دستیاب نہیں ہے",
     customerNote: {
-      textTitle: "نوٹ شامل کریں",
       voiceTitle: "صوتی نوٹ شامل کریں",
-      placeholder: "مختصر نوٹ لکھیں…",
-      clearText: "نوٹ صاف کریں",
       record: "صوتی پیغام ریکارڈ کریں",
       removeVoice: "ہٹائیں",
       rerecord: "دوبارہ ریکارڈ کریں",

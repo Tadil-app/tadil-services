@@ -254,10 +254,7 @@ export const hi = {
     price: "कुल कीमत",
     noMoreAlterations: "इस अनुभाग के लिए और कोई बदलाव उपलब्ध नहीं हैं",
     customerNote: {
-      textTitle: "नोट जोड़ें",
       voiceTitle: "वॉयस नोट जोड़ें",
-      placeholder: "एक छोटा नोट लिखें…",
-      clearText: "नोट हटाएँ",
       record: "वॉयस संदेश रिकॉर्ड करें",
       removeVoice: "हटाएँ",
       rerecord: "फिर से रिकॉर्ड करें",
