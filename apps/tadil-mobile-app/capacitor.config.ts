@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "com.tadil.app",
-  appName: "Tadil-تعديل",
+  appName: "Tadil - تعديل",
   webDir: "dist",
   server: {
     allowNavigation: ["*"],
