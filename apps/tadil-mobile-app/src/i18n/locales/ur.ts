@@ -308,8 +308,12 @@ export const ur = {
       confirmReceiptSuccess: "وصولی کی تصدیق ہو گئی! آرڈر اب مکمل ہو گیا ہے!",
       confirmReceiptError: "وصولی کی تصدیق کرنے میں ناکام۔ براہ کرم دوبارہ کوشش کریں۔",
       contact: {
+        team: "آپ کی ٹیم",
         tailor: "آپ کے درزی",
+        pickupCourier: "پک اپ ڈرائیور",
+        returnCourier: "واپسی ڈرائیور",
         courier: "آپ کے ڈرائیور",
+        current: "موجودہ",
         call: "کال کریں",
       },
     },

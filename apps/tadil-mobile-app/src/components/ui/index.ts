@@ -9,6 +9,7 @@ import SecondaryHeader from "./SecondaryHeader.vue";
 import EmptyState from "./EmptyState.vue";
 import WaybillModal from "./WaybillModal.vue";
 import AlterationCustomerNoteDisplay from "./AlterationCustomerNoteDisplay.vue";
+import OrderAssigneesCard from "./OrderAssigneesCard.vue";
 
 export {
   ImageInput,
@@ -22,4 +23,5 @@ export {
   EmptyState,
   WaybillModal,
   AlterationCustomerNoteDisplay,
+  OrderAssigneesCard,
 };

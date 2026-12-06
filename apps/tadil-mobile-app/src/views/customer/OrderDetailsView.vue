@@ -85,47 +85,13 @@
           </IonCard>
         </IonCard>
 
-        <!-- Contact + chat: contact sits immediately above the chat title -->
-        <div v-if="contactPerson || hasAnyChat" class="px-4 pb-10 space-y-4">
-          <div
-            v-if="contactPerson"
-            data-testid="order-contact-card"
-            class="p-4 rounded-3xl bg-item text-main border border-main/5 shadow-sm flex items-center justify-between gap-3"
-          >
-            <div class="min-w-0 flex items-center gap-3">
-              <div
-                class="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0"
-              >
-                <Scissors v-if="contactPerson.role === 'tailor'" class="w-5 h-5" />
-                <Truck v-else class="w-5 h-5" />
-              </div>
-              <div class="min-w-0">
-                <p class="text-xs text-medium">
-                  {{
-                    contactPerson.role === "tailor"
-                      ? $t("customer.orderDetails.contact.tailor")
-                      : $t("customer.orderDetails.contact.courier")
-                  }}
-                </p>
-                <p class="font-bold truncate">{{ contactPerson.name }}</p>
-                <a
-                  :href="`tel:${contactPerson.phone}`"
-                  class="text-sm text-primary font-semibold underline-offset-2 hover:underline"
-                  dir="ltr"
-                  @click.prevent="callContact(contactPerson.phone)"
-                >
-                  {{ contactPerson.phone }}
-                </a>
-              </div>
-            </div>
-            <IonButton
-              shape="round"
-              :aria-label="$t('customer.orderDetails.contact.call')"
-              @click="callContact(contactPerson.phone)"
-            >
-              <IonIcon slot="icon-only" :icon="callOutline" />
-            </IonButton>
-          </div>
+        <!-- Contact + chat: trip-style timeline of known assignees -->
+        <div v-if="contactPeople.length || hasAnyChat" class="px-4 pb-10 space-y-4">
+          <OrderAssigneesCard
+            v-if="contactPeople.length"
+            :people="contactPeople"
+            @call="callContact"
+          />
 
           <template v-if="hasAnyChat">
             <h3 class="text-lg font-bold px-2 text-main">{{ $t('chat.title') }}</h3>
@@ -173,7 +139,17 @@ import { createTailorOrderDeepLink, formatDate, openExternalUrl } from "@/utils"
 import { useToast } from "@/composables";
 import { useI18n } from "vue-i18n";
 import { apiClient } from "@/integration/api";
-import { ModelSegmenter, TranslatedName, StatusPill, SecondaryHeader, OrderTimeline, Chat, AlterationCustomerNoteDisplay } from "@/components";
+import {
+  ModelSegmenter,
+  TranslatedName,
+  StatusPill,
+  SecondaryHeader,
+  OrderTimeline,
+  Chat,
+  AlterationCustomerNoteDisplay,
+  OrderAssigneesCard,
+} from "@/components";
+import type { OrderAssignee, OrderAssigneeRole } from "@/components/ui/OrderAssigneesCard.vue";
 import {
   IonSegment,
   IonSegmentButton,
@@ -183,11 +159,8 @@ import {
   IonContent,
   IonPage,
   IonSpinner,
-  IonIcon,
   onIonViewWillEnter,
 } from "@ionic/vue";
-import { callOutline } from "ionicons/icons";
-import { Scissors, Truck } from "lucide-vue-next";
 import { QrcodeSvg } from "qrcode.vue";
 import { storeToRefs } from "pinia";
 
@@ -207,45 +180,59 @@ const ordersStore = useCustomerOrdersStore();
 const { orders, isLoading } = storeToRefs(ordersStore);
 const { fetchOrders } = ordersStore;
 
-const OUTBOUND_COURIER_STATUSES: OrderStatusType[] = [
+const PICKUP_ACTIVE: OrderStatusType[] = [
   ORDER_STATUS.WAITING_FOR_PICKUP_FROM_CUSTOMER,
   ORDER_STATUS.WAITING_FOR_DROPOFF_TO_TAILOR,
 ];
-const RETURN_COURIER_STATUSES: OrderStatusType[] = [
-  ORDER_STATUS.WAITING_FOR_PICKUP_FROM_TAILOR,
-  ORDER_STATUS.WAITING_FOR_DROPOFF_TO_CUSTOMER,
-];
-const TAILOR_CONTACT_STATUSES: OrderStatusType[] = [
+const TAILOR_ACTIVE: OrderStatusType[] = [
   ORDER_STATUS.WAITING_FOR_COURIER_ASSIGNMENT,
   ORDER_STATUS.IN_PROGRESS,
   ORDER_STATUS.WAITING_FOR_RETURN_COURIER_ASSIGNMENT,
 ];
+const RETURN_ACTIVE: OrderStatusType[] = [
+  ORDER_STATUS.WAITING_FOR_PICKUP_FROM_TAILOR,
+  ORDER_STATUS.WAITING_FOR_DROPOFF_TO_CUSTOMER,
+];
 
-type ContactPerson = {
-  role: "tailor" | "courier";
-  name: string;
-  phone: string;
-};
-
-/** Who the customer can call right now: driver during transit, tailor while in the workshop. */
-const contactPerson = computed<ContactPerson | null>(() => {
-  const current = order.value;
-  if (!current) return null;
-
-  if (OUTBOUND_COURIER_STATUSES.includes(current.status) && current.courierName && current.courierPhone) {
-    return { role: "courier", name: current.courierName, phone: current.courierPhone };
-  }
-  if (
-    RETURN_COURIER_STATUSES.includes(current.status) &&
-    current.returnCourierName &&
-    current.returnCourierPhone
-  ) {
-    return { role: "courier", name: current.returnCourierName, phone: current.returnCourierPhone };
-  }
-  if (TAILOR_CONTACT_STATUSES.includes(current.status) && current.tailorName && current.tailorPhone) {
-    return { role: "tailor", name: current.tailorName, phone: current.tailorPhone };
-  }
+function activeRoleFor(status: OrderStatusType): OrderAssigneeRole | null {
+  if (PICKUP_ACTIVE.includes(status)) return "pickupCourier";
+  if (TAILOR_ACTIVE.includes(status)) return "tailor";
+  if (RETURN_ACTIVE.includes(status)) return "returnCourier";
   return null;
+}
+
+/** Show each known assignee in trip-card style as soon as name + phone are available. */
+const contactPeople = computed<OrderAssignee[]>(() => {
+  const current = order.value;
+  if (!current) return [];
+
+  const activeRole = activeRoleFor(current.status);
+  const people: OrderAssignee[] = [];
+  if (current.courierName && current.courierPhone) {
+    people.push({
+      role: "pickupCourier",
+      name: current.courierName,
+      phone: current.courierPhone,
+      isActive: activeRole === "pickupCourier",
+    });
+  }
+  if (current.tailorName && current.tailorPhone) {
+    people.push({
+      role: "tailor",
+      name: current.tailorName,
+      phone: current.tailorPhone,
+      isActive: activeRole === "tailor",
+    });
+  }
+  if (current.returnCourierName && current.returnCourierPhone) {
+    people.push({
+      role: "returnCourier",
+      name: current.returnCourierName,
+      phone: current.returnCourierPhone,
+      isActive: activeRole === "returnCourier",
+    });
+  }
+  return people;
 });
 
 function callContact(phone: string) {
