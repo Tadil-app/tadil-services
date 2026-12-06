@@ -23,4 +23,6 @@ export interface UsersRepository {
   addAddress(address: Address): Promise<void>;
   updateAddress(address: Address): Promise<void>;
   deleteAddress(id: string): Promise<void>;
+  /** True when any non-done order still points at this address. */
+  hasOpenOrdersForAddress(addressId: string): Promise<boolean>;
 }

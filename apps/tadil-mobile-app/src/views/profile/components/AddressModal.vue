@@ -161,6 +161,7 @@
 <script setup lang="ts">
 import { useAuthStore, useLanguageStore, useLocationsStore } from "@/stores";
 import { DisplayBoundaryDTO, DisplayCityDTO, DisplayDistrictDTO } from "@/integration/dtos";
+import { useToast } from "@/composables";
 import StreetMapPicker from "./StreetMapPicker.vue";
 import {
   IonHeader,
@@ -190,6 +191,7 @@ const authStore = useAuthStore();
 const languageStore = useLanguageStore();
 const locationsStore = useLocationsStore();
 const { t } = useI18n();
+const { showToast } = useToast();
 const isLoading = ref(false);
 
 const form = reactive({
@@ -465,6 +467,14 @@ async function performDelete() {
     closeModal();
   } catch (error) {
     console.error("Failed to delete address", error);
+    const status = (error as { response?: { status?: number } })?.response?.status;
+    await showToast({
+      message:
+        status === 409
+          ? t("profileSettings.profile.deleteInUseError")
+          : t("profileSettings.profile.deleteError"),
+      color: "danger",
+    });
   } finally {
     isLoading.value = false;
   }

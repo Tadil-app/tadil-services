@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   Body,
+  ConflictException,
   Controller,
   HttpCode,
   HttpStatus,
@@ -15,6 +17,7 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { LoginUseCase, CompleteProfileUseCase } from '@tadil-auth';
+import { InvalidCommandException } from '@tadil-common';
 import {
   AuthResponseDto,
   LoginDto,
@@ -184,11 +187,21 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Delete an address' })
   async deleteAddress(@Req() req: any, @Param('id') id: string) {
-    await this._deleteAddressUseCase.execute({
-      id,
-      userId: req.user.sub,
-      role: req.user.role,
-    });
+    try {
+      await this._deleteAddressUseCase.execute({
+        id,
+        userId: req.user.sub,
+        role: req.user.role,
+      });
+    } catch (error) {
+      if (error instanceof InvalidCommandException) {
+        if (error.message === 'Address is used by an open order') {
+          throw new ConflictException(error.message);
+        }
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
   }
 
   @Post('/login')

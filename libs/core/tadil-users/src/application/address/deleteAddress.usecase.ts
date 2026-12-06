@@ -28,6 +28,11 @@ export class DeleteAddressUseCase {
       throw new InvalidCommandException('Address does not belong to the user');
     }
 
+    // Keep the delivery pin while an order still needs it (matching, waybill, return).
+    if (await this._usersRepository.hasOpenOrdersForAddress(command.id)) {
+      throw new InvalidCommandException('Address is used by an open order');
+    }
+
     try {
       await this._usersRepository.deleteAddress(command.id);
     } catch (error) {
