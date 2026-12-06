@@ -61,14 +61,6 @@
               <Eye v-else :size="20" aria-hidden="true" />
             </button></div
         ></label>
-        <label class="auth-remember" for="login-remember">
-          <input
-            id="login-remember"
-            v-model="rememberMe"
-            type="checkbox"
-          />
-          <span>{{ $t('auth.rememberMe') }}</span>
-        </label>
         <button class="auth-primary" type="submit" :disabled="loading">
           {{ loading ? $t('auth.signingIn') : $t('auth.signInButton') }}
         </button>
@@ -90,6 +82,14 @@
             :aria-describedby="error ? 'login-error' : undefined"
             required
         /></label>
+        <label class="auth-remember" for="login-remember">
+          <input
+            id="login-remember"
+            v-model="rememberMe"
+            type="checkbox"
+          />
+          <span>{{ $t('auth.rememberMe') }}</span>
+        </label>
         <button class="auth-primary" type="submit" :disabled="loading">
           {{ loading ? $t('auth.mfaVerifying') : $t('auth.mfaVerify') }}
         </button>

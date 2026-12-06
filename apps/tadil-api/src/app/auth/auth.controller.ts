@@ -28,6 +28,11 @@ const cookieOptions = (httpOnly = true, maxAge?: number) => ({
     process.env.NODE_ENV === 'production' ||
     process.env.STAFF_SESSION_SECURE === 'true',
   path: '/',
+  // Optional shared parent (e.g. ".tadill.com") so www + apex keep the same
+  // trusted-device cookie. Prefer a single canonical host redirect instead.
+  ...(process.env.STAFF_COOKIE_DOMAIN
+    ? { domain: process.env.STAFF_COOKIE_DOMAIN }
+    : {}),
   ...(maxAge === undefined ? {} : { maxAge }),
 });
 @Controller('auth')

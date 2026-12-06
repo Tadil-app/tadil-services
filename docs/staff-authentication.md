@@ -77,12 +77,20 @@ Prefer **same-origin `/api` proxying** so session cookies remain first-party:
 
 1. Leave the web build's `VITE_TADIL_API_URL` empty.
 2. Set the web container's runtime `TADIL_API_UPSTREAM` to the admin API origin,
-   without a trailing slash or `/api` suffix, e.g. `http://tadil-api:4444`.
-   The Nginx template proxies `/api/*`, including cookies, to this upstream.
-3. Set `STAFF_ALLOWED_ORIGINS` on the API to the exact public dashboard origin,
+   without a trailing slash or `/api` suffix, e.g. `http://tadil-api:4444` or
+   the API's public HTTPS URL. Verify `/api/auth/login` through the dashboard
+   host after changing it (a bad upstream yields Nginx 502). The Nginx template
+   proxies `/api/*`, including cookies, to this upstream.
+3. Serve the dashboard from **one canonical host**. Set runtime
+   `ADMIN_CANONICAL_HOST` (hostname only, e.g. `tadill.com`) so Nginx 301s
+   other hosts there. Trusted-device cookies are host-only by default; switching
+   between `www`, apex, and `*.up.railway.app` re-triggers OTP. Optionally set
+   `STAFF_COOKIE_DOMAIN` on the API (e.g. `.tadill.com`) if apex+www must share
+   cookies without a redirect.
+4. Set `STAFF_ALLOWED_ORIGINS` on the API to the exact public dashboard origin,
    e.g. `https://admin.example.com`. Multiple origins are comma-separated;
    wildcards are not supported. Keep `NODE_ENV=production` behind HTTPS.
-4. Configure Gmail SMTP for MFA OTP delivery from `tadil.refit@gmail.com`:
+5. Configure Gmail SMTP for MFA OTP delivery from `tadil.refit@gmail.com`:
    `STAFF_SMTP_HOST=smtp.gmail.com`, `STAFF_SMTP_PORT=587`,
    `STAFF_SMTP_USER=tadil.refit@gmail.com`, `STAFF_SMTP_PASS` (Google App
    Password; the Gmail account must have 2-Step Verification),
@@ -91,7 +99,7 @@ Prefer **same-origin `/api` proxying** so session cookies remain first-party:
    SMTP is missing. Local/dev without SMTP issues the OTP without emailing; set
    `STAFF_MAIL_DEV_LOG_OTP=true` only on a private workstation if you need the
    code printed in API logs.
-5. Keep `TADIL_DB` and existing MinIO settings. Remove `KEYCLOAK_*` and
+6. Keep `TADIL_DB` and existing MinIO settings. Remove `KEYCLOAK_*` and
    `VITE_KEYCLOAK_*`. Do not reuse the mobile JWT secret for staff sessions.
 
 For local development use `http://localhost:4000` in `STAFF_ALLOWED_ORIGINS`,
