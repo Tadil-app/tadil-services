@@ -253,10 +253,8 @@ export const en = {
     price: "Total Price",
     noMoreAlterations: "No more alterations are available for this section",
     customerNote: {
-      title: "Note for this alteration",
-      hint: "Optional. Add a text note or a voice message.",
-      textTab: "Text",
-      voiceTab: "Voice",
+      textTitle: "Add a note",
+      voiceTitle: "Add a voice note",
       placeholder: "Write a short note…",
       clearText: "Clear note",
       record: "Record voice message",
