@@ -1,7 +1,8 @@
 <template>
   <div class="space-y-3 rounded-xl border border-border p-3 bg-item" dir="ltr">
-    <p class="text-lg m-0 text-start" dir="auto">
-      {{ $t("alterationForm.customerNote.voiceTitle") }}
+    <p class="flex items-center gap-1 text-lg m-0 text-start" dir="auto">
+      <span>{{ $t("alterationForm.customerNote.voiceTitle") }}</span>
+      <span class="text-sm">- {{ $t("common.optional") }}</span>
     </p>
 
     <div v-if="isRecording" class="flex items-center justify-between">
