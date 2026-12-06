@@ -280,6 +280,7 @@ export const en = {
     itemsCount: "Total Items",
     alterationFeesTotal: "Total alteration fees",
     pickupDeliveryFee: "Pickup and delivery fee",
+    free: "Free",
     totalPrice: "Total Price",
     clearAll: "Clear All",
     clearConfirmMessage: "Are you sure you want to clear your cart? This action cannot be undone.",
@@ -327,7 +328,7 @@ export const en = {
     },
     orderInfo: {
       itemsTotal: "Items total:",
-      transportationFee: "Transportation fee:",
+      transportationFee: "Pickup and delivery fee:",
       reference: "Order Reference:",
       totalAmount: "Total Amount:",
     },

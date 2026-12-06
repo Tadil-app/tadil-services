@@ -124,10 +124,15 @@
             <span class="font-bold">#{{ createdOrder?.reference }}</span>
           </div>
           <div class="flex justify-between mb-2">
-            <span>{{ $t('checkout.orderInfo.transportationFee') }}</span>
+            <span>{{ $t('cart.pickupDeliveryFee') }}</span>
             <span>
-              {{ formatAmount(createdOrder?.deliveryFee) }}
-              {{ $t('common.currencies.sar') }}
+              <template v-if="Number(createdOrder?.deliveryFee || 0) === 0">
+                {{ $t('cart.free') }}
+              </template>
+              <template v-else>
+                {{ formatAmount(createdOrder?.deliveryFee) }}
+                {{ $t('common.currencies.sar') }}
+              </template>
             </span>
           </div>
           <div class="flex justify-between">

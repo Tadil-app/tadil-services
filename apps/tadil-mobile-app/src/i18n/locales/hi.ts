@@ -279,6 +279,8 @@ export const hi = {
     alteration: "बदलाव",
     price: "कीमत",
     itemsCount: "कुल आइटम",
+    pickupDeliveryFee: "पिकअप और डिलीवरी शुल्क",
+    free: "मुफ़्त",
     totalPrice: "कुल कीमत",
     clearAll: "सभी हटाएँ",
     clearConfirmMessage: "क्या आप वाकई अपना कार्ट खाली करना चाहते हैं? इस क्रिया को पूर्ववत नहीं किया जा सकता।",

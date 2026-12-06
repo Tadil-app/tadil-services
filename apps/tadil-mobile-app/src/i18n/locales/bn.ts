@@ -279,6 +279,8 @@ export const bn = {
     alteration: "পরিবর্তন (Alteration)",
     price: "মূল্য",
     itemsCount: "মোট আইটেম",
+    pickupDeliveryFee: "পিকআপ ও ডেলিভারি ফি",
+    free: "বিনামূল্যে",
     totalPrice: "মোট মূল্য",
     clearAll: "সব মুছে ফেলুন",
     clearConfirmMessage: "আপনি কি নিশ্চিত যে আপনি আপনার কার্ট খালি করতে চান? এই ক্রিয়াটি পূর্বাবস্থায় ফেরানো যাবে না।",
