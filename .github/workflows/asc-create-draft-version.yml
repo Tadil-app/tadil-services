@@ -126,6 +126,14 @@ jobs:
           if status != 200:
               raise SystemExit(f"List versions failed: {status} {versions}")
 
+          EDITABLE_STATES = {
+              "PREPARE_FOR_SUBMISSION",
+              "DEVELOPER_REJECTED",
+              "REJECTED",
+              "METADATA_REJECTED",
+              "INVALID_BINARY",
+          }
+
           version_id = None
           version_state = None
           if versions.get("data"):
@@ -149,11 +157,71 @@ jobs:
                       }
                   },
               )
-              if status not in (200, 201):
-                  raise SystemExit(f"Create version failed: {status} {created}")
-              version_id = created["data"]["id"]
-              version_state = created["data"]["attributes"].get("appStoreState")
-              print(f"Created draft version {version}: id={version_id} state={version_state}")
+              if status in (200, 201):
+                  version_id = created["data"]["id"]
+                  version_state = created["data"]["attributes"].get("appStoreState")
+                  print(f"Created draft version {version}: id={version_id} state={version_state}")
+              else:
+                  # Apple allows only one editable App Store version at a time.
+                  detail = ""
+                  try:
+                      detail = created.get("errors", [{}])[0].get("detail", "")
+                  except Exception:
+                      detail = str(created)
+                  print(f"Create version returned {status}: {detail}")
+                  q = urllib.parse.urlencode(
+                      {
+                          "filter[platform]": "IOS",
+                          "limit": "20",
+                      }
+                  )
+                  status2, all_versions = api("GET", f"/v1/apps/{app_id}/appStoreVersions?{q}")
+                  if status2 != 200:
+                      raise SystemExit(f"Create version failed: {status} {created}")
+                  editable = None
+                  for item in all_versions.get("data", []):
+                      state = item["attributes"].get("appStoreState")
+                      print(
+                          f"  existing version={item['attributes'].get('versionString')} "
+                          f"state={state} id={item['id']}"
+                      )
+                      if state in EDITABLE_STATES:
+                          editable = item
+                          break
+                  if not editable:
+                      raise SystemExit(
+                          f"Create version failed and no editable version found: {status} {created}"
+                      )
+                  version_id = editable["id"]
+                  old_version = editable["attributes"].get("versionString")
+                  version_state = editable["attributes"].get("appStoreState")
+                  if old_version != version:
+                      status3, patched = api(
+                          "PATCH",
+                          f"/v1/appStoreVersions/{version_id}",
+                          {
+                              "data": {
+                                  "type": "appStoreVersions",
+                                  "id": version_id,
+                                  "attributes": {"versionString": version},
+                              }
+                          },
+                      )
+                      if status3 not in (200, 201):
+                          raise SystemExit(
+                              f"Could not rename editable version {old_version} → {version}: "
+                              f"{status3} {patched}"
+                          )
+                      version_state = patched["data"]["attributes"].get("appStoreState")
+                      print(
+                          f"Renamed editable version {old_version} → {version}: "
+                          f"id={version_id} state={version_state}"
+                      )
+                  else:
+                      print(
+                          f"Reusing editable version {version}: "
+                          f"id={version_id} state={version_state}"
+                      )
 
           if attach_build:
               q = urllib.parse.urlencode(
