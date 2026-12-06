@@ -310,8 +310,12 @@ export const ar = {
       confirmReceiptSuccess: "تم تأكيد الاستلام. الطلب مكتمل الآن!",
       confirmReceiptError: "فشل تأكيد الاستلام. يرجى المحاولة مرة أخرى.",
       contact: {
+        team: "فريق الطلب",
         tailor: "الخياط",
+        pickupCourier: "سائق الاستلام",
+        returnCourier: "سائق الإرجاع",
         courier: "السائق",
+        current: "المحطة التالية",
         call: "اتصال",
       },
     },

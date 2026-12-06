@@ -309,8 +309,12 @@ export const bn = {
       confirmReceiptSuccess: "রসিদ নিশ্চিত করা হয়েছে। অর্ডার এখন সম্পন্ন!",
       confirmReceiptError: "রসিদ নিশ্চিত করতে ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
       contact: {
+        team: "আপনার টিম",
         tailor: "আপনার দর্জি",
+        pickupCourier: "পিকআপ ড্রাইভার",
+        returnCourier: "রিটার্ন ড্রাইভার",
         courier: "আপনার ড্রাইভার",
+        current: "বর্তমান",
         call: "কল করুন",
       },
     },

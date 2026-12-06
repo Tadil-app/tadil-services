@@ -309,8 +309,12 @@ export const en = {
       confirmReceiptSuccess: "Receipt confirmed. Order is now complete!",
       confirmReceiptError: "Failed to confirm receipt. Please try again.",
       contact: {
+        team: "Your team",
         tailor: "Your tailor",
+        pickupCourier: "Pickup driver",
+        returnCourier: "Return driver",
         courier: "Your driver",
+        current: "Current",
         call: "Call",
       },
     },
