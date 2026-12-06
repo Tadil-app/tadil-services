@@ -17,6 +17,7 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		A1B2C3D41E5F60718293A4B5 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41E5F60718293A4B4 /* GoogleService-Info.plist */; };
+		B2C3D4E51F60718293A4B601 /* warning-tone.m4a in Resources */ = {isa = PBXBuildFile; fileRef = B2C3D4E51F60718293A4B600 /* warning-tone.m4a */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,6 +36,7 @@
 		A1B2C3D41E5F60718293A4B4 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		7A1F0C2D2E8B4F0100A1B003 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		7A1F0C2D2E8B4F0100A1B004 /* AppRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AppRelease.entitlements; sourceTree = "<group>"; };
+		B2C3D4E51F60718293A4B600 /* warning-tone.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; path = "warning-tone.m4a"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -82,6 +84,7 @@
 				7A1F0C2D2E8B4F0100A1B004 /* AppRelease.entitlements */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
+				B2C3D4E51F60718293A4B600 /* warning-tone.m4a */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -158,6 +161,7 @@
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				A1B2C3D41E5F60718293A4B5 /* GoogleService-Info.plist in Resources */,
+				B2C3D4E51F60718293A4B601 /* warning-tone.m4a in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

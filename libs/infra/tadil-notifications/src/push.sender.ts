@@ -4,7 +4,10 @@ import { cert, getApp, getApps, initializeApp, type ServiceAccount } from 'fireb
 import { getMessaging, type Messaging } from 'firebase-admin/messaging';
 
 /** Android channel the app creates at start; it carries sound and heads-up. */
-export const ORDERS_CHANNEL_ID = 'orders';
+export const ORDERS_CHANNEL_ID = 'orders_v2';
+/** Android res/raw name (no extension). iOS uses the bundle filename with extension. */
+const ORDERS_ANDROID_SOUND = 'warning_tone';
+const ORDERS_IOS_SOUND = 'warning-tone.m4a';
 
 export interface PushMessage {
   tokens: string[];
@@ -41,13 +44,13 @@ export class FcmPushSender implements PushSender {
           priority: 'high',
           notification: {
             channelId: ORDERS_CHANNEL_ID,
-            sound: 'default',
+            sound: ORDERS_ANDROID_SOUND,
             defaultVibrateTimings: true,
           },
         },
         apns: {
           headers: { 'apns-priority': '10', 'apns-push-type': 'alert' },
-          payload: { aps: { sound: 'default' } },
+          payload: { aps: { sound: ORDERS_IOS_SOUND } },
         },
       });
       result.responses.forEach((response, index) => {

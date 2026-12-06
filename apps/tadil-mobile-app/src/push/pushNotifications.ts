@@ -14,7 +14,9 @@ import type { RegisterDeviceDto } from "@/integration/dtos";
 import { getPushOrderPath, isChatPush, isPushRole } from "@/utils/pushRoute.util";
 
 /** Must match ORDERS_CHANNEL_ID in libs/infra/tadil-notifications. */
-const ORDERS_CHANNEL_ID = "orders";
+const ORDERS_CHANNEL_ID = "orders_v2";
+/** Android res/raw name (underscores only). Must match FCM android.notification.sound. */
+const ORDERS_SOUND = "warning_tone";
 
 type Session = { role: string };
 
@@ -63,6 +65,7 @@ export async function initPushNotifications(
       id: ORDERS_CHANNEL_ID,
       name: i18n.global.t("common.push.channelName"),
       importance: Importance.High,
+      sound: ORDERS_SOUND,
       vibration: true,
       visibility: Visibility.Public,
     }).catch((error) => console.error("[push] channel", error));
