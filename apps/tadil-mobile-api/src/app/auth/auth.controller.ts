@@ -175,11 +175,21 @@ export class AuthController {
     @Param('id') id: string,
     @Body() dto: UpdateAddressDto
   ) {
-    await this._updateAddressUseCase.execute({
-      id,
-      role: req.user.role,
-      ...dto,
-    });
+    try {
+      await this._updateAddressUseCase.execute({
+        id,
+        role: req.user.role,
+        ...dto,
+      });
+    } catch (error) {
+      if (error instanceof InvalidCommandException) {
+        if (error.message === 'Address is used by an open order') {
+          throw new ConflictException(error.message);
+        }
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
   }
 
   @Delete('/me/addresses/:id')

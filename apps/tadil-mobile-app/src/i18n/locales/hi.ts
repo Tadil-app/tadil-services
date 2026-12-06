@@ -172,6 +172,9 @@ export const hi = {
       deleteInUseError:
         "ऑर्डर अभी जारी रहने तक आप यह पता नहीं हटा सकते।",
       deleteError: "पता हटाने में विफल",
+      updateInUseError:
+        "ऑर्डर अभी जारी रहने तक आप यह पता संपादित नहीं कर सकते।",
+      updateAddressError: "पता सहेजने में विफल",
     },
     preferences: {
       title: "पसंद",

@@ -516,6 +516,14 @@ async function handleSubmit() {
     closeModal();
   } catch (error) {
     console.error("Failed to save address", error);
+    const status = (error as { response?: { status?: number } })?.response?.status;
+    await showToast({
+      message:
+        status === 409
+          ? t("profileSettings.profile.updateInUseError")
+          : t("profileSettings.profile.updateAddressError"),
+      color: "danger",
+    });
   } finally {
     isLoading.value = false;
   }

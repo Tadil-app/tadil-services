@@ -172,6 +172,9 @@ export const en = {
       deleteInUseError:
         "You can't delete this address while an order is still in progress.",
       deleteError: "Failed to delete address",
+      updateInUseError:
+        "You can't edit this address while an order is still in progress.",
+      updateAddressError: "Failed to save address",
     },
     preferences: {
       title: "Preferences",

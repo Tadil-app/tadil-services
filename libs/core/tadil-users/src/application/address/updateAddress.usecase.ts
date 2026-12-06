@@ -42,6 +42,11 @@ export class UpdateAddressUseCase {
       throw new InvalidCommandException('Address not found');
     }
 
+    // Keep the delivery pin stable while an order still needs it (matching, waybill, return).
+    if (await this._usersRepository.hasOpenOrdersForAddress(command.id)) {
+      throw new InvalidCommandException('Address is used by an open order');
+    }
+
     // The merged address must still keep a city and a location; district is optional.
     const merged = {
       ...existingAddress,
