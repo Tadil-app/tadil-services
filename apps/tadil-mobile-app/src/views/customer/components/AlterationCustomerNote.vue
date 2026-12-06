@@ -1,20 +1,7 @@
 <template>
-  <div class="space-y-3 rounded-xl border border-border p-3 bg-item">
-    <div>
-      <p class="text-lg m-0">{{ $t("alterationForm.customerNote.title") }}</p>
-      <p class="text-sm text-medium m-0">{{ $t("alterationForm.customerNote.hint") }}</p>
-    </div>
-
-    <IonSegment :model-value="mode" @ionChange="onModeChange">
-      <IonSegmentButton value="text">
-        <IonLabel>{{ $t("alterationForm.customerNote.textTab") }}</IonLabel>
-      </IonSegmentButton>
-      <IonSegmentButton value="voice">
-        <IonLabel>{{ $t("alterationForm.customerNote.voiceTab") }}</IonLabel>
-      </IonSegmentButton>
-    </IonSegment>
-
-    <div v-if="mode === 'text'" class="space-y-2">
+  <div class="space-y-3">
+    <div class="space-y-2 rounded-xl border border-border p-3 bg-item">
+      <p class="text-lg m-0">{{ $t("alterationForm.customerNote.textTitle") }}</p>
       <textarea
         :value="note"
         rows="3"
@@ -34,7 +21,11 @@
       </IonButton>
     </div>
 
-    <div v-else class="space-y-3" dir="ltr">
+    <div class="space-y-3 rounded-xl border border-border p-3 bg-item" dir="ltr">
+      <p class="text-lg m-0 text-start" dir="auto">
+        {{ $t("alterationForm.customerNote.voiceTitle") }}
+      </p>
+
       <div v-if="isRecording" class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
@@ -94,12 +85,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { Check, Mic, Trash2 } from "lucide-vue-next";
-import {
-  IonButton,
-  IonLabel,
-  IonSegment,
-  IonSegmentButton,
-} from "@ionic/vue";
+import { IonButton } from "@ionic/vue";
 import { ChatVoicePlayer } from "@/components";
 import { useVoiceRecorder } from "@/composables";
 import { Filesystem, Directory } from "@capacitor/filesystem";
@@ -116,7 +102,6 @@ const emit = defineEmits<{
   (e: "update:voice", value: AlterationVoiceMessage | undefined): void;
 }>();
 
-const mode = ref<"text" | "voice">(props.voice ? "voice" : "text");
 const previewSrc = ref<string>();
 const {
   isRecording,
@@ -144,23 +129,9 @@ async function refreshPreview() {
   previewSrc.value = URL.createObjectURL(blob);
 }
 
-function onModeChange(event: CustomEvent) {
-  const next = event.detail.value as "text" | "voice";
-  mode.value = next;
-  if (next === "text" && props.voice) {
-    void removeVoice();
-  }
-  if (next === "voice" && props.note) {
-    emit("update:note", undefined);
-  }
-}
-
 function onNoteInput(event: Event) {
   const value = (event.target as HTMLTextAreaElement).value;
   emit("update:note", value.trim() ? value : undefined);
-  if (value.trim() && props.voice) {
-    void removeVoice();
-  }
 }
 
 function clearNote() {
@@ -190,7 +161,6 @@ async function saveRecording() {
     mimeType,
     duration: recordingDuration.value,
   });
-  emit("update:note", undefined);
   if (previousPath && previousPath !== path) {
     try {
       await Filesystem.deleteFile({ path: previousPath, directory: Directory.Data });
@@ -215,14 +185,6 @@ watch(
   () => props.voice?.path,
   () => {
     void refreshPreview();
-  }
-);
-
-watch(
-  () => [props.note, props.voice] as const,
-  ([nextNote, nextVoice]) => {
-    if (nextVoice) mode.value = "voice";
-    else if (nextNote) mode.value = "text";
   }
 );
 

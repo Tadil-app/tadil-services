@@ -254,10 +254,8 @@ export const bn = {
     price: "মোট মূল্য",
     noMoreAlterations: "এই বিভাগের জন্য আর কোনো অল্টারেশন উপলব্ধ নেই",
     customerNote: {
-      title: "এই অল্টারেশনের জন্য নোট",
-      hint: "ঐচ্ছিক। টেক্সট নোট বা ভয়েস মেসেজ যোগ করুন।",
-      textTab: "টেক্সট",
-      voiceTab: "ভয়েস",
+      textTitle: "নোট যোগ করুন",
+      voiceTitle: "ভয়েস নোট যোগ করুন",
       placeholder: "একটি সংক্ষিপ্ত নোট লিখুন…",
       clearText: "নোট মুছুন",
       record: "ভয়েস মেসেজ রেকর্ড করুন",
