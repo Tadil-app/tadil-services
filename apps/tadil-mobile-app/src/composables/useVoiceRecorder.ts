@@ -1,5 +1,5 @@
 import { ref } from "vue";
-import { VoiceRecorder } from "capacitor-voice-recorder";
+import { VoiceRecorder } from "@independo/capacitor-voice-recorder";
 import { useToast } from "./useToast.composable";
 import { useI18n } from "vue-i18n";
 

@@ -44,7 +44,7 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>We use your location to pin your delivery address on the map.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>We need microphone access for voice messages in chat.</string>
+	<string>We need microphone access for voice notes on alterations and voice messages in chat.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
