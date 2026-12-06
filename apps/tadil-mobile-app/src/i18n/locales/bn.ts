@@ -170,6 +170,9 @@ export const bn = {
       deleteAddress: "ঠিকানা মুছুন",
       deleteConfirmTitle: "ঠিকানা মুছবেন?",
       deleteConfirmMessage: "এই ঠিকানাটি স্থায়ীভাবে মুছে ফেলা হবে।",
+      deleteInUseError:
+        "অর্ডার চলাকালীন আপনি এই ঠিকানা মুছতে পারবেন না।",
+      deleteError: "ঠিকানা মুছতে ব্যর্থ",
     },
     preferences: {
       title: "পছন্দসমূহ",

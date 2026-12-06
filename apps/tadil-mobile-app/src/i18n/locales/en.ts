@@ -169,6 +169,9 @@ export const en = {
       deleteAddress: "Delete Address",
       deleteConfirmTitle: "Delete address?",
       deleteConfirmMessage: "This address will be permanently removed.",
+      deleteInUseError:
+        "You can't delete this address while an order is still in progress.",
+      deleteError: "Failed to delete address",
     },
     preferences: {
       title: "Preferences",

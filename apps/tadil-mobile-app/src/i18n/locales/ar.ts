@@ -169,6 +169,9 @@ export const ar = {
       deleteAddress: "حذف العنوان",
       deleteConfirmTitle: "حذف العنوان؟",
       deleteConfirmMessage: "سيتم حذف هذا العنوان نهائيًا.",
+      deleteInUseError:
+        "لا يمكن حذف هذا العنوان أثناء وجود طلب قيد التنفيذ.",
+      deleteError: "فشل حذف العنوان",
     },
     preferences: {
       title: "التفضيلات",

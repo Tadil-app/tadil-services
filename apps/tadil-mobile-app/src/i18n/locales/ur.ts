@@ -169,6 +169,9 @@ export const ur = {
       deleteAddress: "پتہ حذف کریں",
       deleteConfirmTitle: "پتہ حذف کریں؟",
       deleteConfirmMessage: "یہ پتہ مستقل طور پر حذف کر دیا جائے گا۔",
+      deleteInUseError:
+        "آرڈر جاری رہنے تک آپ یہ پتہ حذف نہیں کر سکتے۔",
+      deleteError: "پتہ حذف کرنے میں ناکامی",
     },
     preferences: {
       title: "ترجیحات",

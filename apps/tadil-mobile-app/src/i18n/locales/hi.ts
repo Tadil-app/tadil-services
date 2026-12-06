@@ -169,6 +169,9 @@ export const hi = {
       deleteAddress: "पता हटाएं",
       deleteConfirmTitle: "पता हटाएं?",
       deleteConfirmMessage: "यह पता स्थायी रूप से हटा दिया जाएगा।",
+      deleteInUseError:
+        "ऑर्डर अभी जारी रहने तक आप यह पता नहीं हटा सकते।",
+      deleteError: "पता हटाने में विफल",
     },
     preferences: {
       title: "पसंद",

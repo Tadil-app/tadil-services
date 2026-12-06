@@ -266,4 +266,15 @@ export class PrismaUsersRepository implements UsersRepository {
       where: { id },
     });
   }
+
+  async hasOpenOrdersForAddress(addressId: string): Promise<boolean> {
+    const open = await this._db.order.findFirst({
+      where: {
+        addressId,
+        status: { not: 'done' },
+      },
+      select: { id: true },
+    });
+    return open != null;
+  }
 }
