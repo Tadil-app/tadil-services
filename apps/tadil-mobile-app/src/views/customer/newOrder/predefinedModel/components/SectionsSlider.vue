@@ -1,17 +1,23 @@
 <template>
   <div class="sections-slider-root relative flex items-center bg-background px-2 py-2">
-    <div
+    <button
       v-if="!isBeginning"
-      class="absolute start-0 rtl:rotate-180 z-20 pointer-events-none bg-linear-to-r from-white to-transparent -m-2"
+      type="button"
+      class="scroll-arrow absolute start-0 z-20 flex items-center bg-linear-to-r from-white via-white to-transparent pe-3 -ms-1"
+      aria-label="Scroll to start"
+      @click.stop="scrollToward('start')"
     >
-      <ChevronLeft />
-    </div>
-    <div
+      <ChevronLeft class="rtl:rotate-180" />
+    </button>
+    <button
       v-if="!isEnd"
-      class="absolute end-0 rtl:rotate-180 z-20 pointer-events-none bg-linear-to-l from-white to-transparent -m-2"
+      type="button"
+      class="scroll-arrow absolute end-0 z-20 flex items-center bg-linear-to-l from-white via-white to-transparent ps-3 -me-1"
+      aria-label="Scroll to end"
+      @click.stop="scrollToward('end')"
     >
-      <ChevronRight />
-    </div>
+      <ChevronRight class="rtl:rotate-180" />
+    </button>
     <div
       ref="scrollEl"
       class="sections-badge-bar flex gap-2 overflow-x-auto scrollbar-hide px-2"
@@ -85,6 +91,26 @@ const updateScrollEdges = () => {
   }
 };
 
+const scrollToward = (direction: "start" | "end") => {
+  const el = scrollEl.value;
+  if (!el) return;
+
+  const amount = Math.max(140, Math.round(el.clientWidth * 0.7));
+  const isRtl = getComputedStyle(el).direction === "rtl";
+  const delta =
+    direction === "start"
+      ? isRtl
+        ? amount
+        : -amount
+      : isRtl
+        ? -amount
+        : amount;
+
+  el.scrollBy({ left: delta, behavior: "smooth" });
+  // Smooth scroll updates edges asynchronously.
+  window.setTimeout(updateScrollEdges, 320);
+};
+
 const refresh = async () => {
   await nextTick();
   updateScrollEdges();
@@ -114,7 +140,6 @@ const onPointerUp = (event: PointerEvent) => {
   if (!dragging.value) return;
   dragging.value = false;
   el?.releasePointerCapture?.(event.pointerId);
-  // Prevent the click that fires after a drag.
   if (moved) {
     const blockClick = (clickEvent: Event) => {
       clickEvent.stopPropagation();
@@ -147,6 +172,15 @@ onBeforeUnmount(() => {
   min-width: 0;
   overflow: hidden;
   box-sizing: border-box;
+}
+
+.scroll-arrow {
+  height: 100%;
+  border: 0;
+  padding-block: 0;
+  background-color: transparent;
+  color: inherit;
+  cursor: pointer;
 }
 
 .sections-badge-bar {
