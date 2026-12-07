@@ -6,8 +6,10 @@
         :default-href="`/customer/new-order/${category}/predefined/model-selection`"
         :showBackButton="true"
       />
-      <IonContent class="ion-padding space-y-2">
+      <IonHeader class="ion-no-border">
         <SectionsSlider :sections="selectedImage!.sections" />
+      </IonHeader>
+      <IonContent class="ion-padding space-y-2">
         <Swiper
           :style="{
             '--swiper-pagination-color': '#d6613d',

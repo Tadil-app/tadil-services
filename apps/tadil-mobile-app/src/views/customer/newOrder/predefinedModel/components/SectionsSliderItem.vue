@@ -40,7 +40,7 @@ const selectedSection = computed(() =>
 @reference '@/theme/tailwind.css';
 
 button {
-  @apply flex items-center px-4 py-1 rounded-full whitespace-nowrap transition-colors bg-secondary/60;
+  @apply flex shrink-0 items-center px-4 py-1 rounded-full whitespace-nowrap transition-colors bg-secondary/60;
 }
 button.selected {
   @apply bg-tertiary text-tertiary-contrast px-2 py-1;
