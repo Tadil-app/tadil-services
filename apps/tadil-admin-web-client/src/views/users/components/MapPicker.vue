@@ -6,14 +6,18 @@
           {{ $t("users.address.pickOnMap") }}
         </h2>
         <p class="text-sm text-muted-foreground">
-          {{ $t("users.address.mapHint") }}
+          {{
+            loadError
+              ? $t("users.address.mapLoadError")
+              : $t("users.address.mapHint")
+          }}
         </p>
       </div>
       <div class="flex gap-2">
         <Button variant="outline" @click="emit('cancel')">
           {{ $t("common.buttons.cancel") }}
         </Button>
-        <Button @click="confirm">
+        <Button :disabled="!ready" @click="confirm">
           {{ $t("common.buttons.save") }}
         </Button>
       </div>
@@ -33,8 +37,8 @@ import {
   snapInsideBoundary,
   type BoundaryGeometry,
 } from "@/utils/geofence.util";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { loadGoogleMaps } from "@/utils/googleMaps.util";
+import { useI18n } from "vue-i18n";
 import { onBeforeUnmount, onMounted, reactive, ref } from "vue";
 
 const props = defineProps<{
@@ -49,14 +53,14 @@ const emit = defineEmits<{
   (e: "cancel"): void;
 }>();
 
-const TILE_URL =
-  (import.meta.env.VITE_MAP_TILE_URL as string | undefined) ||
-  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+const { locale } = useI18n();
 
 const mapEl = ref<HTMLDivElement | null>(null);
-let map: L.Map | null = null;
+const ready = ref(false);
+const loadError = ref(false);
+let map: google.maps.Map | null = null;
+let boundaryBounds: google.maps.LatLngBounds | null = null;
 let resizeObserver: ResizeObserver | null = null;
-let boundaryLayer: L.GeoJSON | null = null;
 // Guards against the programmatic snap pan re-triggering another snap.
 let snapping = false;
 
@@ -66,106 +70,116 @@ const picked = reactive({ lat: start.lat, lng: start.lng });
 function resetView() {
   if (!map) return;
   if (props.initial) {
-    map.setView([props.initial.lat, props.initial.lng], props.zoom ?? 13);
-  } else if (boundaryLayer) {
-    map.fitBounds(boundaryLayer.getBounds(), { padding: [24, 24] });
+    map.setCenter(props.initial);
+    map.setZoom(props.zoom ?? 13);
+  } else if (boundaryBounds) {
+    map.fitBounds(boundaryBounds, 24);
   } else {
-    map.setView([props.center.lat, props.center.lng], props.zoom ?? 13);
+    map.setCenter(props.center);
+    map.setZoom(props.zoom ?? 13);
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   if (!mapEl.value) return;
 
-  map = L.map(mapEl.value, { zoomControl: true });
+  try {
+    await loadGoogleMaps(locale.value);
+  } catch (error) {
+    console.error(error);
+    loadError.value = true;
+    return;
+  }
+  // The overlay may have closed while the script was loading.
+  if (!mapEl.value) return;
 
-  L.tileLayer(TILE_URL, {
-    maxZoom: 19,
-    attribution: "© OpenStreetMap contributors",
-  }).addTo(map);
+  const { Map } = (await google.maps.importLibrary(
+    "maps",
+  )) as google.maps.MapsLibrary;
+
+  map = new Map(mapEl.value, {
+    center: start,
+    zoom: props.zoom ?? 13,
+    gestureHandling: "greedy",
+    clickableIcons: false,
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: false,
+  });
 
   if (props.boundary) {
-    boundaryLayer = L.geoJSON(
-      { type: "Feature", geometry: props.boundary, properties: {} } as never,
-      {
-        style: {
-          color: "#2563eb",
-          weight: 2,
-          fillColor: "#2563eb",
-          fillOpacity: 0.08,
-        },
-        interactive: false,
-      },
-    ).addTo(map);
+    map.data.addGeoJson({
+      type: "Feature",
+      geometry: props.boundary,
+      properties: {},
+    });
+    map.data.setStyle({
+      strokeColor: "#2563eb",
+      strokeWeight: 2,
+      fillColor: "#2563eb",
+      fillOpacity: 0.08,
+      clickable: false,
+    });
+    boundaryBounds = new google.maps.LatLngBounds();
+    map.data.forEach((f) =>
+      f.getGeometry()?.forEachLatLng((ll) => boundaryBounds?.extend(ll)),
+    );
   }
 
   resetView();
 
-  const sync = () => {
-    if (!map) return;
-    const c = map.getCenter();
-    picked.lat = c.lat;
-    picked.lng = c.lng;
-  };
-  map.on("move", sync);
-
-  map.on("moveend", () => {
-    if (!map || !props.boundary) return;
-    if (snapping) {
-      snapping = false;
-      return;
-    }
-    const c = map.getCenter();
-    if (!isInsideBoundary({ lat: c.lat, lng: c.lng }, props.boundary)) {
-      const s = snapInsideBoundary({ lat: c.lat, lng: c.lng }, props.boundary);
-      snapping = true;
-      map.panTo([s.lat, s.lng]);
-    }
+  map.addListener("center_changed", () => {
+    const c = map?.getCenter();
+    if (!c) return;
+    picked.lat = c.lat();
+    picked.lng = c.lng();
   });
 
-  map.on("click", (e: L.LeafletMouseEvent) => {
-    map?.panTo(e.latlng);
+  map.addListener("idle", () => {
+    if (!map) return;
+    if (props.boundary && !snapping) {
+      const c = { lat: picked.lat, lng: picked.lng };
+      if (!isInsideBoundary(c, props.boundary)) {
+        snapping = true;
+        map.panTo(snapInsideBoundary(c, props.boundary));
+        return;
+      }
+    }
+    snapping = false;
+  });
+
+  map.addListener("click", (e: google.maps.MapMouseEvent) => {
+    if (e.latLng) map?.panTo(e.latLng);
   });
 
   // The map starts hidden/0-sized for a tick while the overlay mounts, so
-  // Leaflet measures the wrong size and renders gray tiles. Recompute size
-  // once the container has real dimensions.
+  // the first fit uses the wrong size. Re-fit once it has real dimensions.
   resizeObserver = new ResizeObserver(() => {
-    if (!map) return;
-    map.invalidateSize();
+    if (!mapEl.value || mapEl.value.clientHeight === 0) return;
     resetView();
-    sync();
-    if (mapEl.value && mapEl.value.clientHeight > 0) {
-      resizeObserver?.disconnect();
-      resizeObserver = null;
-    }
+    resizeObserver?.disconnect();
+    resizeObserver = null;
   });
   resizeObserver.observe(mapEl.value);
 
-  // Belt-and-braces: also force a resize on the next frame in case the
-  // observer doesn't fire (container already sized at mount).
   requestAnimationFrame(() => {
-    map?.invalidateSize();
     resetView();
-    sync();
   });
+
+  ready.value = true;
 });
 
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   resizeObserver = null;
-  map?.remove();
+  if (map) google.maps.event.clearInstanceListeners(map);
   map = null;
 });
 
 function confirm() {
-  const c = map ? map.getCenter() : picked;
-  let lat = c.lat;
-  let lng = c.lng;
+  let { lat, lng } = picked;
   if (props.boundary) {
-    const s = snapInsideBoundary({ lat, lng }, props.boundary);
-    lat = s.lat;
-    lng = s.lng;
+    ({ lat, lng } = snapInsideBoundary({ lat, lng }, props.boundary));
   }
   emit("confirm", {
     lat: Number(lat.toFixed(6)),

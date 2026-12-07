@@ -13,9 +13,12 @@ RUN npm ci
 # Copy the app's source code
 COPY apps/tadil-admin-web-client/ .
 
-# Inject environment variables
+# Inject environment variables. Vite inlines VITE_* at build time, so these
+# must be present on the Railway service before the image is built.
 ARG VITE_TADIL_API_URL
 ENV VITE_TADIL_API_URL=${VITE_TADIL_API_URL}
+ARG VITE_GOOGLE_MAPS_KEY
+ENV VITE_GOOGLE_MAPS_KEY=${VITE_GOOGLE_MAPS_KEY}
 
 # Run the local build script. Rollup is pinned via package.json overrides
 # (4.52.5): newer Rollup AST walkers hit Alpine's 8MB stack and fail with

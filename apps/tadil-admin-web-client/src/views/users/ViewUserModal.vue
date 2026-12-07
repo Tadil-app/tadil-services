@@ -195,6 +195,6 @@ const hasAddress = computed(
 
 const mapUrl = computed(() => {
   if (!hasCoordinates.value) return undefined;
-  return `https://www.openstreetmap.org/?mlat=${props.user.latitude}&mlon=${props.user.longitude}#map=16/${props.user.latitude}/${props.user.longitude}`;
+  return `https://www.google.com/maps?q=${props.user.latitude},${props.user.longitude}`;
 });
 </script>

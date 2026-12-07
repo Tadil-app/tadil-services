@@ -443,6 +443,7 @@ export const ur = {
       location: "مقام",
       pickOnMap: "نقشے پر منتخب کریں",
       mapHint: "پتے پر پن لگانے کے لیے نقشے کو ٹیپ یا کھینچیں",
+      mapLoadError: "نقشہ لوڈ نہیں ہوا۔ کنکشن چیک کریں۔",
       locating: "مقام کا تعین ہو رہا ہے…",
       locationSet: "مقام مقرر ہو گیا",
       pickOnMapFirst: "نقشے پر ایک نقطہ منتخب کریں",

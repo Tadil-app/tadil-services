@@ -509,6 +509,7 @@ export const ar = {
       location: "الموقع",
       pickOnMap: "اختر على الخريطة",
       mapHint: "اضغط أو اسحب الخريطة لتحديد العنوان",
+      mapLoadError: "تعذّر تحميل الخريطة. تحقق من الاتصال.",
       locating: "جارٍ التحديد…",
       locationSet: "تم تحديد الموقع",
       pickOnMapFirst: "اختر نقطة على الخريطة",

@@ -509,6 +509,7 @@ export const en = {
       location: "Location",
       pickOnMap: "Pick on map",
       mapHint: "Tap or drag the map to place the pin on the address",
+      mapLoadError: "Map failed to load. Check your connection.",
       locating: "Locating…",
       locationSet: "Location set",
       pickOnMapFirst: "Pick a point on the map",
