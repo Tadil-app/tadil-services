@@ -10,12 +10,13 @@
           class="mobile-preview-container space-y-2"
         >
           <div
-            class="flex h-10 gap-2 p-1 overflow-x-auto border-y border-border"
+            class="sections-badge-bar flex h-10 gap-2 p-1 border-y border-border"
+            @wheel="onSectionsWheel"
           >
             <button
               v-for="section in selectedModelImageSections"
               :key="section.id"
-              class="flex w-fit justify-between items-center gap-1 px-2 py-0.5 bg-primary/70 rounded-full"
+              class="flex shrink-0 w-fit justify-between items-center gap-1 px-2 py-0.5 bg-primary/70 rounded-full"
               @click="selectModelImageSection(section.coordinates)"
             >
               <p class="whitespace-nowrap">{{ section.name }}</p>
@@ -114,6 +115,14 @@ async function getModelImages() {
     return;
   }
 }
+
+function onSectionsWheel(event: WheelEvent) {
+  const el = event.currentTarget as HTMLElement;
+  if (el.scrollWidth <= el.clientWidth) return;
+  if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+  event.preventDefault();
+  el.scrollLeft += event.deltaY;
+}
 </script>
 
 <style scoped>
@@ -127,6 +136,14 @@ async function getModelImages() {
   padding: 80px 0px 0px 0px;
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
   cursor: pointer;
+}
+
+.sections-badge-bar {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
 }
 
 .mobile-preview-container::-webkit-scrollbar,

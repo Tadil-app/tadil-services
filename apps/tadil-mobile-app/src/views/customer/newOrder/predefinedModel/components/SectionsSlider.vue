@@ -1,5 +1,5 @@
 <template>
-  <div class="relative h-6 flex items-center w-full overflow-hidden px-2">
+  <div class="relative flex items-center w-full overflow-hidden px-2 py-1">
     <div
       v-if="!isBeginning"
       class="absolute start-0 rtl:rotate-180 z-20 pointer-events-none bg-linear-to-r from-white to-transparent -m-2"
@@ -18,6 +18,7 @@
       :spaceBetween="8"
       :freeMode="true"
       :modules="[FreeMode]"
+      @swiper="handleSwiperProgress"
       @progress="handleSwiperProgress"
       @reachBeginning="isBeginning = true"
       @reachEnd="isEnd = true"
@@ -26,7 +27,7 @@
       <SwiperSlide
         v-for="section in sections"
         :key="section.id"
-        class="max-w-fit"
+        class="!w-auto"
       >
         <SectionsSliderItem :section="section" />
       </SwiperSlide>
