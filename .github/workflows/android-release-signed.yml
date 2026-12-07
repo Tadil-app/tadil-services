@@ -5,7 +5,8 @@ on:
 
 jobs:
   build-android-release:
-    runs-on: ubuntu-latest # Using Ubuntu for Android builds is faster and standard
+    # Pin label: ubuntu-latest queued indefinitely for this org on 2026-12-07.
+    runs-on: ubuntu-24.04
 
     defaults:
       run:
