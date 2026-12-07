@@ -34,3 +34,5 @@ EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
 
 # Rebuild trigger: bake VITE_GOOGLE_MAPS_KEY into the Vite bundle.
+
+# Rebuild after swapping to the GitHub Maps browser key.
