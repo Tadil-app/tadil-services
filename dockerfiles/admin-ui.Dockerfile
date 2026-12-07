@@ -32,3 +32,5 @@ COPY apps/tadil-admin-web-client/nginx.conf /etc/nginx/templates/default.conf.te
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
+
+# Rebuild trigger: bake VITE_GOOGLE_MAPS_KEY into the Vite bundle.
