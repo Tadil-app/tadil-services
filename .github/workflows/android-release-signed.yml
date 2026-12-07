@@ -5,8 +5,8 @@ on:
 
 jobs:
   build-android-release:
-    # Pin label: ubuntu-latest queued indefinitely for this org on 2026-12-07.
-    runs-on: ubuntu-24.04
+    # Linux runners stayed queued with no job assigned (2026-12-07); macOS picks up.
+    runs-on: macos-latest
 
     defaults:
       run:
