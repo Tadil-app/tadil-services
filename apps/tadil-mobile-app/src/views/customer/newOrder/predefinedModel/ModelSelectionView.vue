@@ -36,18 +36,22 @@ import { IonPage, RefresherCustomEvent, IonContent, IonRefresher, IonRefresherCo
 import { usePredefinedModel } from "./usePredefinedModel.composable";
 import { onBeforeMount, onBeforeUnmount } from "vue";
 import { ImageContainer, TranslatedName, SecondaryHeader } from "@/components";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import { computed } from "vue";
 
 const { dismissToast } = useToast();
 const router = useRouter();
+const route = useRoute();
 
-const props = defineProps<{
-  category: ModelCategory;
-}>();
+// IonRouterOutlet nested pages do not always receive parent route props;
+// read category from the live route instead.
+const category = computed(
+  () => (route.params.category as ModelCategory | undefined) ?? ModelCategory.All,
+);
 const { isLoadingModels, models, selectedModel, getModels, resetSelection } = usePredefinedModel();
 
 async function onRefresh(event: RefresherCustomEvent) {
-  await getModels(props.category);
+  await getModels(category.value);
   event.target.complete();
 }
 
@@ -55,13 +59,13 @@ function openModel(model: DisplayModelDTO) {
   selectedModel.value = model;
   router.push({
     name: "customer-new-order-predefined-model-gallery",
-    params: { category: props.category, modelId: model.id },
+    params: { category: category.value, modelId: model.id },
   });
 }
 
 onBeforeMount(() => {
   resetSelection();
-  getModels(props.category);
+  getModels(category.value);
 });
 
 onBeforeUnmount(() => {

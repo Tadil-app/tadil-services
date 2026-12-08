@@ -11,6 +11,11 @@ const config: CapacitorConfig = {
     androidScheme: "http",
   },
   plugins: {
+    // Native HTTP avoids Android WebView CORS / mixed-content quirks that
+    // can make axios fail on device while the same URL works in Chrome.
+    CapacitorHttp: {
+      enabled: true,
+    },
     StatusBar: {
       style: "DEFAULT",
       overlaysWebView: false,

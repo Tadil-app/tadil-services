@@ -210,11 +210,17 @@ export class CustomerController {
   async getModels(
     @Query('category') category?: ModelCategory
   ): Promise<DisplayModelDTO[]> {
+    // Invalid values (e.g. the literal "undefined" from a bad client route)
+    // must not hit Prisma's enum filter — that throws and becomes a 500.
+    const validCategories = new Set(Object.values(ModelCategory));
+    const categoryFilter =
+      category && validCategories.has(category) ? category : undefined;
     const data = await this._dataReader.queries.model.findMany({
       where:
         {
-          OR: category            ? [
-                { category: category },
+          OR: categoryFilter
+            ? [
+                { category: categoryFilter },
                 { category: ModelCategory.ALL },
               ]
             : undefined,

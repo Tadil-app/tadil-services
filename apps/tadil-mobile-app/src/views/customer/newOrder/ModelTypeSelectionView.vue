@@ -11,7 +11,7 @@
           class="mode-card mode-card--predefined"
           :router-link="{
             name: 'customer-new-order-predefined-model-selection',
-            params: { category },
+            params: { category: category },
           }"
         >
           <span class="mode-card__content">
@@ -27,7 +27,7 @@
           class="mode-card mode-card--custom"
           :router-link="{
             name: 'customer-new-order-custom-category-selection',
-            params: { category },
+            params: { category: category },
           }"
         >
           <span class="mode-card__content">
@@ -52,10 +52,13 @@ import {
 } from "@ionic/vue";
 import { Grid3X3, Upload } from "lucide-vue-next";
 import { SecondaryHeader } from "@/components";
+import { computed } from "vue";
+import { useRoute } from "vue-router";
 
-defineProps<{
-  category: ModelCategory;
-}>();
+const route = useRoute();
+const category = computed(
+  () => (route.params.category as ModelCategory | undefined) ?? ModelCategory.All,
+);
 </script>
 
 <style scoped>

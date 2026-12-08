@@ -142,11 +142,14 @@ export function usePredefinedModel() {
     isLoadingModels.value = true;
     dismissToast();
     try {
-      const { data } = await apiClient.customerControllerGetModels({
-        category,
-      });
+      const validCategories = new Set(Object.values(ModelCategory));
+      const categoryFilter = validCategories.has(category) ? category : undefined;
+      const { data } = await apiClient.customerControllerGetModels(
+        categoryFilter ? { category: categoryFilter } : {},
+      );
       models.value = data;
     } catch (error) {
+      console.error("[tadil] Failed to load models", { category, error });
       showToast({ message: t("common.errors.loadModels"), color: "danger" });
     } finally {
       isLoadingModels.value = false;
