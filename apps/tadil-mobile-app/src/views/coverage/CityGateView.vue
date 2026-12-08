@@ -435,12 +435,29 @@ onMounted(async () => {
   min-height: 0;
   max-height: clamp(220px, 42vh, 420px);
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: scroll;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  padding-inline-end: 2px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(80, 26, 46, 0.42) rgba(80, 26, 46, 0.08);
+  padding-inline-end: 6px;
   padding-bottom: 4px;
+}
+
+.city-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.city-list::-webkit-scrollbar-track {
+  background: rgba(80, 26, 46, 0.08);
+  border-radius: 999px;
+}
+
+.city-list::-webkit-scrollbar-thumb {
+  background: rgba(80, 26, 46, 0.42);
+  border-radius: 999px;
 }
 
 .city-block {
