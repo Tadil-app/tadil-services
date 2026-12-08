@@ -309,20 +309,37 @@ model OrderStatusHistory {
 }
 
 model City {
-    id       Int        @id
-    regionId Int
-    nameAr   String
-    nameEn   String
-    nameBn   String
-    nameHi   String
-    nameUr   String
-    lat      Float?
-    lng      Float?
+    id            Int     @id
+    regionId      Int
+    nameAr        String
+    nameEn        String
+    nameBn        String
+    nameHi        String
+    nameUr        String
+    lat           Float?
+    lng           Float?
+    // Legacy column; allowlist is derived at runtime (city has ≥1 tailor AND ≥1 courier).
+    isServiceable Boolean @default(false)
 
-    districts District[]
+    districts         District[]
+    waitlistEntries   ServiceWaitlistEntry[]
 
     @@index([regionId])
+    @@index([isServiceable])
     @@map("cities")
+}
+
+model ServiceWaitlistEntry {
+    id        String   @id @default(uuid())
+    cityId    Int
+    phone     String?
+    createdAt DateTime @default(now())
+
+    city City @relation(fields: [cityId], references: [id], onDelete: Cascade)
+
+    @@unique([cityId, phone])
+    @@index([cityId])
+    @@map("service-waitlist-entries")
 }
 
 model District {

@@ -36,6 +36,7 @@ describe('UpdateAddressUseCase', () => {
       updateAddress: jest.fn(),
       deleteAddress: jest.fn(),
       hasOpenOrdersForAddress: jest.fn(),
+      isCityServiceable: jest.fn(),
     };
     useCase = new UpdateAddressUseCase(usersRepository);
   });
@@ -47,6 +48,7 @@ describe('UpdateAddressUseCase', () => {
     (usersRepository.hasOpenOrdersForAddress as jest.Mock).mockResolvedValue(
       false
     );
+    (usersRepository.isCityServiceable as jest.Mock).mockResolvedValue(true);
 
     await useCase.execute({
       id: 'addr-1',
@@ -55,6 +57,27 @@ describe('UpdateAddressUseCase', () => {
     });
 
     expect(usersRepository.updateAddress).toHaveBeenCalled();
+  });
+
+  it('rejects updates for a city that is not serviceable yet', async () => {
+    (usersRepository.getAddressById as jest.Mock).mockResolvedValue(
+      existingAddress
+    );
+    (usersRepository.hasOpenOrdersForAddress as jest.Mock).mockResolvedValue(
+      false
+    );
+    (usersRepository.isCityServiceable as jest.Mock).mockResolvedValue(false);
+
+    await expect(
+      useCase.execute({
+        id: 'addr-1',
+        role: ROLE.CUSTOMER,
+        street: 'New street',
+      })
+    ).rejects.toThrow(
+      new InvalidCommandException('Service is not available in this city yet')
+    );
+    expect(usersRepository.updateAddress).not.toHaveBeenCalled();
   });
 
   it('blocks update when an open order still uses the address', async () => {

@@ -31,6 +31,7 @@ import type {
   DisplayCityDTO,
   DisplayDistrictDTO,
   DisplayBoundaryDTO,
+  DisplayWaitlistEntryDTO,
   UpdateSectionDTO,
   ReorderSectionsDTO,
   DisplayOrderDetailsDto,
@@ -240,11 +241,33 @@ export class Api<
       query?: {
         search?: string;
         regionId?: number;
+        servedOnly?: boolean;
       },
       params: RequestParams = {},
     ) =>
       this.request<DisplayCityDTO[], any>({
         path: `/api/locations/cities`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Locations
+     * @name LocationsControllerGetWaitlist
+     * @request GET:/api/locations/waitlist
+     */
+    locationsControllerGetWaitlist: (
+      query?: {
+        cityId?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<DisplayWaitlistEntryDTO[], any>({
+        path: `/api/locations/waitlist`,
         method: "GET",
         query: query,
         format: "json",

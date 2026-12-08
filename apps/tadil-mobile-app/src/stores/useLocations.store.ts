@@ -31,11 +31,17 @@ export const useLocationsStore = defineStore("locations", () => {
   const districtBoundaries = ref<Record<string, DisplayBoundaryDTO | null>>({});
   const cityBoundaries = ref<Record<number, DisplayBoundaryDTO | null>>({});
 
-  async function searchCities(term: string) {
+  async function searchCities(term: string, options?: { servedOnly?: boolean }) {
     loadingCities.value = true;
     try {
+      const query: {
+        search?: string;
+        servedOnly?: boolean;
+      } = {};
+      if (term.trim()) query.search = term.trim();
+      if (options?.servedOnly) query.servedOnly = true;
       const { data } = await apiClient.locationsControllerGetCities(
-        term.trim() ? { search: term.trim() } : undefined
+        Object.keys(query).length ? query : undefined
       );
       cities.value = data;
     } catch (error) {
@@ -45,11 +51,21 @@ export const useLocationsStore = defineStore("locations", () => {
     }
   }
 
-  async function fetchDistricts(cityId: number) {
-    if (districtsByCity.value[cityId]) return districtsByCity.value[cityId];
+  async function fetchDistricts(
+    cityId: number,
+    options?: { servedOnly?: boolean }
+  ) {
+    // Don't reuse an unfiltered cache when the gate asks for served-only.
+    if (!options?.servedOnly && districtsByCity.value[cityId]) {
+      return districtsByCity.value[cityId];
+    }
     loadingDistricts.value = true;
     try {
-      const { data } = await apiClient.locationsControllerGetDistricts(cityId);
+      const query = options?.servedOnly ? { servedOnly: true } : undefined;
+      const { data } = await apiClient.locationsControllerGetDistricts(
+        cityId,
+        query
+      );
       districtsByCity.value[cityId] = data;
       return data;
     } catch (error) {

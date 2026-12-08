@@ -9,6 +9,7 @@
 - Handling the complete order lifecycle across 10 states with automated history tracking.
 - Orchestrating multi-party commission distribution (Customer -> Tailor/Couriers) upon order completion.
 - Managing city-based order visibility and routing for tailors and couriers.
+- Soft-launch coverage: a city is served when it has ≥1 tailor and ≥1 courier; public waitlist signup; rejection of addresses/orders outside served markets.
 - Providing wallet balance and payout request management for service providers.
 - **Real-time Communication**: Implements a Socket.io WebSocket Gateway for instant message delivery and room management (per order and per role).
 - **Media Processing**: Specialized endpoints for uploading voice recordings and images for chat, with automated URL mapping.

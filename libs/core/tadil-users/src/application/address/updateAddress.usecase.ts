@@ -80,6 +80,18 @@ export class UpdateAddressUseCase {
       throw new InvalidCommandException('Location is required');
     }
 
+    if (merged.cityId != null) {
+      const serviceable = await this._usersRepository.isCityServiceable(
+        merged.cityId,
+        merged.districtId
+      );
+      if (!serviceable) {
+        throw new InvalidCommandException(
+          'Service is not available in this city yet'
+        );
+      }
+    }
+
     try {
       await this._usersRepository.updateAddress(merged);
     } catch (error) {

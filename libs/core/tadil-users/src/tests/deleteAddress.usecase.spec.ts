@@ -23,6 +23,7 @@ describe('DeleteAddressUseCase', () => {
       updateAddress: jest.fn(),
       deleteAddress: jest.fn(),
       hasOpenOrdersForAddress: jest.fn(),
+      isCityServiceable: jest.fn(),
     };
     useCase = new DeleteAddressUseCase(usersRepository);
   });

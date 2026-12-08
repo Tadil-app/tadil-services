@@ -5,6 +5,7 @@ import {
   Address,
   deletedAccountPhone,
 } from '@tadil-users';
+import { isServiceArea } from '../../cityCoverage';
 import { DbClient } from '../../dbClient';
 
 type AddressRow = {
@@ -276,5 +277,12 @@ export class PrismaUsersRepository implements UsersRepository {
       select: { id: true },
     });
     return open != null;
+  }
+
+  async isCityServiceable(
+    cityId: number,
+    districtId?: string | null
+  ): Promise<boolean> {
+    return isServiceArea(this._db, cityId, districtId);
   }
 }

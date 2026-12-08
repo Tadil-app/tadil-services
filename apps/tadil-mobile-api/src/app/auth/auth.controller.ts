@@ -160,10 +160,17 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Add a new address' })
   async addAddress(@Req() req: any, @Body() dto: CreateAddressDto) {
-    await this._addAddressUseCase.execute({
-      userId: req.user.sub,
-      ...dto,
-    });
+    try {
+      await this._addAddressUseCase.execute({
+        userId: req.user.sub,
+        ...dto,
+      });
+    } catch (error) {
+      if (error instanceof InvalidCommandException) {
+        throw new BadRequestException(error.message);
+      }
+      throw error;
+    }
   }
 
   @Put('/me/addresses/:id')

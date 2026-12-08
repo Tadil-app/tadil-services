@@ -344,6 +344,7 @@ export interface DisplayCityDTO {
   urduName: string;
   lat: number | null;
   lng: number | null;
+  isServiceable: boolean;
 }
 
 export interface DisplayDistrictDTO {

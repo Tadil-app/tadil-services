@@ -1,7 +1,23 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { DataReader } from '@tadil-database';
-import { DisplayBoundaryDTO, DisplayCityDTO, DisplayDistrictDTO } from './dtos';
+import {
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiOkResponse,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
+import { DataReader, getServiceableCityIds, isCityServiceable } from '@tadil-database';
+import {
+  DisplayBoundaryDTO,
+  DisplayCityDTO,
+  DisplayDistrictDTO,
+  DisplayWaitlistEntryDTO,
+} from './dtos';
 import { RequirePermissions } from '../auth/decorators/permissions.decorator';
 
 type Geometry = { type: string; coordinates: number[][][] };
@@ -26,6 +42,34 @@ function circlePolygon(
   return [coords];
 }
 
+function mapCity(
+  city: {
+    id: number;
+    regionId: number;
+    nameAr: string;
+    nameEn: string;
+    nameBn: string;
+    nameHi: string;
+    nameUr: string;
+    lat: number | null;
+    lng: number | null;
+  },
+  serviceable: boolean
+): DisplayCityDTO {
+  return {
+    id: city.id,
+    regionId: city.regionId,
+    arabicName: city.nameAr,
+    englishName: city.nameEn,
+    bengaliName: city.nameBn,
+    hindiName: city.nameHi,
+    urduName: city.nameUr,
+    lat: city.lat,
+    lng: city.lng,
+    isServiceable: serviceable,
+  };
+}
+
 @Controller('locations')
 @ApiTags('Locations')
 export class LocationsController {
@@ -36,14 +80,20 @@ export class LocationsController {
   @ApiOkResponse({ type: DisplayCityDTO, isArray: true })
   @ApiQuery({ name: 'search', type: 'string', required: false })
   @ApiQuery({ name: 'regionId', type: 'number', required: false })
+  @ApiQuery({ name: 'servedOnly', type: 'boolean', required: false })
   async getCities(
     @Query('search') search?: string,
-    @Query('regionId') regionId?: string
+    @Query('regionId') regionId?: string,
+    @Query('servedOnly') servedOnly?: string
   ): Promise<DisplayCityDTO[]> {
     const term = search?.trim();
+    const onlyServed = servedOnly === 'true' || servedOnly === '1';
+    const serviceableIds = await getServiceableCityIds(this._dataReader.queries);
+
     const cities = await this._dataReader.queries.city.findMany({
       where: {
         regionId: regionId ? Number(regionId) : undefined,
+        id: onlyServed ? { in: [...serviceableIds] } : undefined,
         OR: term
           ? [
               { nameAr: { contains: term, mode: 'insensitive' } },
@@ -51,20 +101,53 @@ export class LocationsController {
             ]
           : undefined,
       },
+      // Same ordering/limit as admin tailor & courier address forms.
       orderBy: { nameEn: 'asc' },
-      take: 50,
+      take: onlyServed ? undefined : 50,
     });
 
-    return cities.map((city) => ({
-      id: city.id,
-      regionId: city.regionId,
-      arabicName: city.nameAr,
-      englishName: city.nameEn,
-      bengaliName: city.nameBn,
-      hindiName: city.nameHi,
-      urduName: city.nameUr,
-      lat: city.lat,
-      lng: city.lng,
+    return cities.map((city) => mapCity(city, serviceableIds.has(city.id)));
+  }
+
+  @Get('cities/:cityId/coverage')
+  @RequirePermissions('locations.read')
+  @ApiParam({ name: 'cityId', type: 'number' })
+  @ApiOkResponse({ type: DisplayCityDTO })
+  async getCoverage(@Param('cityId') cityId: string): Promise<DisplayCityDTO> {
+    const city = await this._dataReader.queries.city.findUnique({
+      where: { id: Number(cityId) },
+    });
+    if (!city) {
+      throw new NotFoundException('City not found');
+    }
+    const serviceable = await isCityServiceable(
+      this._dataReader.queries,
+      city.id
+    );
+    return mapCity(city, serviceable);
+  }
+
+  @Get('waitlist')
+  @RequirePermissions('locations.read')
+  @ApiOkResponse({ type: DisplayWaitlistEntryDTO, isArray: true })
+  @ApiQuery({ name: 'cityId', type: 'number', required: false })
+  async getWaitlist(
+    @Query('cityId') cityId?: string
+  ): Promise<DisplayWaitlistEntryDTO[]> {
+    const entries = await this._dataReader.queries.serviceWaitlistEntry.findMany({
+      where: cityId ? { cityId: Number(cityId) } : undefined,
+      include: { city: { select: { nameEn: true, nameAr: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+    });
+
+    return entries.map((entry) => ({
+      id: entry.id,
+      cityId: entry.cityId,
+      cityNameEn: entry.city.nameEn,
+      cityNameAr: entry.city.nameAr,
+      phone: entry.phone,
+      createdAt: entry.createdAt.toISOString(),
     }));
   }
 

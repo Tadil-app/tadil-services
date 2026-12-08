@@ -325,12 +325,12 @@ onMounted(async () => {
 
       // Resolve the city centre (map fallback centre) and load its districts.
       if (addr.cityId != null) {
-        await locationsStore.searchCities(addr.cityNameEn);
+        await locationsStore.searchCities(addr.cityNameEn, { servedOnly: true });
         const match = locationsStore.cities.find((c) => c.id === addr.cityId);
         if (match && match.lat != null && match.lng != null) {
           cityCoords.value = { lat: match.lat, lng: match.lng };
         }
-        await locationsStore.fetchDistricts(addr.cityId);
+        await locationsStore.fetchDistricts(addr.cityId, { servedOnly: true });
       }
     }
   }
@@ -339,11 +339,12 @@ onMounted(async () => {
 async function openCityPicker() {
   citySearch.value = "";
   isCityPickerOpen.value = true;
-  await locationsStore.searchCities("");
+  // Address book is for ordering: only show cities Tadil currently serves.
+  await locationsStore.searchCities("", { servedOnly: true });
 }
 
 function onCitySearch() {
-  locationsStore.searchCities(citySearch.value);
+  locationsStore.searchCities(citySearch.value, { servedOnly: true });
 }
 
 async function selectCity(city: DisplayCityDTO) {
@@ -375,7 +376,7 @@ async function selectCity(city: DisplayCityDTO) {
       ? { lat: city.lat, lng: city.lng }
       : null;
   isCityPickerOpen.value = false;
-  await locationsStore.fetchDistricts(city.id);
+  await locationsStore.fetchDistricts(city.id, { servedOnly: true });
 }
 
 function openDistrictPicker() {

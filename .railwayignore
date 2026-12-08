@@ -1,0 +1,11 @@
+# Keep Railway uploads lean — not needed for Docker builds.
+apps/tadil-mobile-app/releases
+**/*.timestamp-*.mjs
+.git
+dist
+tmp
+out-tsc
+coverage
+uploads
+docs/*.pdf
+docs/*.html

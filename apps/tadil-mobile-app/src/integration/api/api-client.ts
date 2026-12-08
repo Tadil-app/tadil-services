@@ -927,6 +927,7 @@ export class Api<
       query?: {
         search?: string;
         regionId?: number;
+        servedOnly?: boolean;
       },
       params: RequestParams = {},
     ) =>
@@ -942,13 +943,101 @@ export class Api<
      * No description
      *
      * @tags Locations
+     * @name LocationsControllerGetMarkets
+     * @request GET:/api/locations/markets
+     */
+    locationsControllerGetMarkets: (
+      query?: {
+        search?: string;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<DisplayCityDTO[], any>({
+        path: `/api/locations/markets`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Locations
+     * @name LocationsControllerGetNearest
+     * @request GET:/api/locations/nearest
+     */
+    locationsControllerGetNearest: (
+      query: {
+        lat: number;
+        lng: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<DisplayCityDTO, any>({
+        path: `/api/locations/nearest`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Locations
+     * @name LocationsControllerGetCoverage
+     * @request GET:/api/locations/cities/{cityId}/coverage
+     */
+    locationsControllerGetCoverage: (
+      cityId: number,
+      params: RequestParams = {},
+    ) =>
+      this.request<DisplayCityDTO, any>({
+        path: `/api/locations/cities/${cityId}/coverage`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Locations
+     * @name LocationsControllerJoinWaitlist
+     * @request POST:/api/locations/waitlist
+     */
+    locationsControllerJoinWaitlist: (
+      data: { cityId: number; phone?: string },
+      params: RequestParams = {},
+    ) =>
+      this.request<{ ok: true }, any>({
+        path: `/api/locations/waitlist`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Locations
      * @name LocationsControllerGetDistricts
      * @request GET:/api/locations/cities/{cityId}/districts
      */
-    locationsControllerGetDistricts: (cityId: number, params: RequestParams = {}) =>
+    locationsControllerGetDistricts: (
+      cityId: number,
+      query?: {
+        servedOnly?: boolean;
+      },
+      params: RequestParams = {},
+    ) =>
       this.request<DisplayDistrictDTO[], any>({
         path: `/api/locations/cities/${cityId}/districts`,
         method: "GET",
+        query: query,
         format: "json",
         ...params,
       }),

@@ -25,7 +25,12 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ORDER_STATUS, ReadableFile, transportationFee, type FileStorageService } from '@tadil-common';
-import { DataReader, getPlatformSettings } from '@tadil-database';
+import {
+  CITY_NOT_SERVICEABLE_MESSAGE,
+  DataReader,
+  getPlatformSettings,
+  isAddressInServiceableCity,
+} from '@tadil-database';
 import {
   DisplayAlterationDTO,
   DisplayModelDTO,
@@ -99,6 +104,14 @@ export class CustomerController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a new order from cart' })
   async createOrder(@Req() req: any, @Body() dto: CreateOrderDto) {
+    const serviceable = await isAddressInServiceableCity(
+      this._dataReader.queries,
+      dto.addressId
+    );
+    if (!serviceable) {
+      throw new BadRequestException(CITY_NOT_SERVICEABLE_MESSAGE);
+    }
+
     const order = await this._createOrderUseCase.execute({
       customerId: req.user.sub,
       addressId: dto.addressId,

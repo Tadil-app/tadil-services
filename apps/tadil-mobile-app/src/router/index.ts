@@ -7,6 +7,18 @@ const routes: Array<RouteRecordRaw> = [
     redirect: { name: "customer-new-order-category-selection" },
   },
   {
+    path: "/city-gate",
+    name: "city-gate",
+    component: () => import("../views/coverage/CityGateView.vue"),
+    meta: { coverageGate: true },
+  },
+  {
+    path: "/city-waitlist",
+    name: "city-waitlist",
+    component: () => import("../views/coverage/CityWaitlistView.vue"),
+    meta: { coverageGate: true },
+  },
+  {
     path: "/login",
     name: "login",
     component: () => import("../views/auth/LogInView.vue"),
@@ -212,7 +224,7 @@ const routes: Array<RouteRecordRaw> = [
   },
 ];
 
-import { useAuthStore } from "@/stores";
+import { useAuthStore, useCoverageStore } from "@/stores";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -221,6 +233,7 @@ const router = createRouter({
 
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore();
+  const coverageStore = useCoverageStore();
   
   // 1. Ensure auth is initialized from storage
   if (!authStore.userId && !from.name) {
@@ -229,6 +242,21 @@ router.beforeEach(async (to, from, next) => {
 
   const isAuthenticated = !!authStore.token;
   const userRole = authStore.userRole;
+  const isWorker = userRole === "tailor" || userRole === "courier";
+
+  // Soft-launch city gate: customers/guests must pick a served city first.
+  // Tailors/couriers skip it — their area is provisioned by ops.
+  // Never block /login (guestOnly): after logout role is empty and workers
+  // would otherwise be stuck on the customer city gate.
+  if (!isWorker && !to.meta.coverageGate && !to.meta.guestOnly) {
+    await coverageStore.init();
+    if (coverageStore.needsCityGate) {
+      if (coverageStore.selectedCity && !coverageStore.isServiceable) {
+        return next({ name: "city-waitlist" });
+      }
+      return next({ name: "city-gate" });
+    }
+  }
 
   // 2. Handle guest-only routes (like /login)
   if (to.meta.guestOnly && isAuthenticated) {

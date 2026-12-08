@@ -65,6 +65,7 @@ import {
   ShieldCheck,
   LogOut,
   Settings,
+  MapPinned,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -138,6 +139,12 @@ const navItems = computed(() =>
       label: t('nav.settings'),
       icon: Settings,
       permission: 'settings.read',
+    },
+    {
+      path: '/markets',
+      label: t('nav.markets'),
+      icon: MapPinned,
+      permission: 'locations.read',
     },
     {
       path: '/staff',

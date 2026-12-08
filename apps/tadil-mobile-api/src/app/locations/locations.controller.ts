@@ -1,7 +1,31 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { DataReader } from '@tadil-database';
-import { DisplayBoundaryDTO, DisplayCityDTO, DisplayDistrictDTO } from './dtos';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiOkResponse,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  DataReader,
+  getServiceableCityIds,
+  getServiceableDistrictIds,
+  isCityServiceable,
+} from '@tadil-database';
+import {
+  CityCoverageDTO,
+  DisplayBoundaryDTO,
+  DisplayCityDTO,
+  DisplayDistrictDTO,
+  JoinWaitlistDto,
+} from './dtos';
 
 type Geometry = { type: string; coordinates: number[][][] };
 
@@ -25,6 +49,49 @@ function circlePolygon(
   return [coords];
 }
 
+function mapCity(
+  city: {
+    id: number;
+    regionId: number;
+    nameAr: string;
+    nameEn: string;
+    nameBn: string;
+    nameHi: string;
+    nameUr: string;
+    lat: number | null;
+    lng: number | null;
+  },
+  serviceable: boolean
+): DisplayCityDTO {
+  return {
+    id: city.id,
+    regionId: city.regionId,
+    arabicName: city.nameAr,
+    englishName: city.nameEn,
+    bengaliName: city.nameBn,
+    hindiName: city.nameHi,
+    urduName: city.nameUr,
+    lat: city.lat,
+    lng: city.lng,
+    isServiceable: serviceable,
+  };
+}
+
+function haversineKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 @Controller('locations')
 @ApiTags('Locations')
 export class LocationsController {
@@ -34,14 +101,26 @@ export class LocationsController {
   @ApiOkResponse({ type: DisplayCityDTO, isArray: true })
   @ApiQuery({ name: 'search', type: 'string', required: false })
   @ApiQuery({ name: 'regionId', type: 'number', required: false })
+  @ApiQuery({
+    name: 'servedOnly',
+    type: 'boolean',
+    required: false,
+    description:
+      'When true, only return cities that have at least one tailor and one courier',
+  })
   async getCities(
     @Query('search') search?: string,
-    @Query('regionId') regionId?: string
+    @Query('regionId') regionId?: string,
+    @Query('servedOnly') servedOnly?: string
   ): Promise<DisplayCityDTO[]> {
     const term = search?.trim();
+    const onlyServed = servedOnly === 'true' || servedOnly === '1';
+    const serviceableIds = await getServiceableCityIds(this._dataReader.queries);
+
     const cities = await this._dataReader.queries.city.findMany({
       where: {
         regionId: regionId ? Number(regionId) : undefined,
+        id: onlyServed ? { in: [...serviceableIds] } : undefined,
         OR: term
           ? [
               { nameAr: { contains: term, mode: 'insensitive' } },
@@ -49,31 +128,166 @@ export class LocationsController {
             ]
           : undefined,
       },
+      // Same ordering/limit as admin tailor & courier address forms.
       orderBy: { nameEn: 'asc' },
-      take: 50,
+      take: onlyServed ? undefined : 50,
     });
 
-    return cities.map((city) => ({
-      id: city.id,
-      regionId: city.regionId,
-      arabicName: city.nameAr,
-      englishName: city.nameEn,
-      bengaliName: city.nameBn,
-      hindiName: city.nameHi,
-      urduName: city.nameUr,
-      lat: city.lat,
-      lng: city.lng,
-    }));
+    return cities.map((city) => mapCity(city, serviceableIds.has(city.id)));
+  }
+
+  @Get('markets')
+  @ApiOkResponse({ type: DisplayCityDTO, isArray: true })
+  @ApiQuery({ name: 'search', type: 'string', required: false })
+  async getMarkets(@Query('search') search?: string): Promise<DisplayCityDTO[]> {
+    return this.getCities(search, undefined, 'true');
+  }
+
+  @Get('nearest')
+  @ApiOkResponse({ type: CityCoverageDTO })
+  @ApiQuery({ name: 'lat', type: 'number', required: true })
+  @ApiQuery({ name: 'lng', type: 'number', required: true })
+  async getNearest(
+    @Query('lat') latRaw?: string,
+    @Query('lng') lngRaw?: string
+  ): Promise<CityCoverageDTO> {
+    const lat = Number(latRaw);
+    const lng = Number(lngRaw);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      throw new BadRequestException('lat and lng are required numbers');
+    }
+
+    // Ignore matches farther than this — otherwise GPS far from KSA can
+    // snap to a random city and skip or misuse the waitlist.
+    const MAX_NEAREST_KM = 75;
+
+    const [cities, serviceableIds] = await Promise.all([
+      this._dataReader.queries.city.findMany({
+        where: { lat: { not: null }, lng: { not: null } },
+        select: {
+          id: true,
+          regionId: true,
+          nameAr: true,
+          nameEn: true,
+          nameBn: true,
+          nameHi: true,
+          nameUr: true,
+          lat: true,
+          lng: true,
+        },
+      }),
+      getServiceableCityIds(this._dataReader.queries),
+    ]);
+
+    let bestServed: (typeof cities)[number] | null = null;
+    let bestServedDistance = Infinity;
+    let bestAny: (typeof cities)[number] | null = null;
+    let bestAnyDistance = Infinity;
+
+    for (const city of cities) {
+      if (city.lat == null || city.lng == null) continue;
+      const d = haversineKm(lat, lng, city.lat, city.lng);
+      if (d > MAX_NEAREST_KM) continue;
+      if (d < bestAnyDistance) {
+        bestAnyDistance = d;
+        bestAny = city;
+      }
+      if (serviceableIds.has(city.id) && d < bestServedDistance) {
+        bestServedDistance = d;
+        bestServed = city;
+      }
+    }
+
+    const best = bestServed ?? bestAny;
+    if (!best) {
+      throw new BadRequestException('No city found near this location');
+    }
+
+    return mapCity(best, serviceableIds.has(best.id));
+  }
+
+  @Get('cities/:cityId/coverage')
+  @ApiParam({ name: 'cityId', type: 'number' })
+  @ApiOkResponse({ type: CityCoverageDTO })
+  async getCoverage(
+    @Param('cityId') cityId: string
+  ): Promise<CityCoverageDTO> {
+    const city = await this._dataReader.queries.city.findUnique({
+      where: { id: Number(cityId) },
+    });
+    if (!city) {
+      throw new BadRequestException('City not found');
+    }
+    const serviceable = await isCityServiceable(
+      this._dataReader.queries,
+      city.id
+    );
+    return mapCity(city, serviceable);
+  }
+
+  @Post('waitlist')
+  @ApiOkResponse({ description: 'Waitlist entry recorded' })
+  async joinWaitlist(@Body() dto: JoinWaitlistDto): Promise<{ ok: true }> {
+    const cityId = Number(dto?.cityId);
+    if (!Number.isFinite(cityId)) {
+      throw new BadRequestException('cityId is required');
+    }
+
+    const city = await this._dataReader.queries.city.findUnique({
+      where: { id: cityId },
+      select: { id: true },
+    });
+    if (!city) {
+      throw new BadRequestException('City not found');
+    }
+    if (await isCityServiceable(this._dataReader.queries, cityId)) {
+      throw new BadRequestException('This city is already available');
+    }
+
+    const phone = dto.phone?.trim() || null;
+
+    // Deduplicate by city+phone when a phone is provided; anonymous entries
+    // are always inserted so demand volume stays visible.
+    if (phone) {
+      await this._dataReader.queries.serviceWaitlistEntry.upsert({
+        where: { cityId_phone: { cityId, phone } },
+        create: { cityId, phone },
+        update: {},
+      });
+    } else {
+      await this._dataReader.queries.serviceWaitlistEntry.create({
+        data: { cityId, phone: null },
+      });
+    }
+
+    return { ok: true };
   }
 
   @Get('cities/:cityId/districts')
   @ApiParam({ name: 'cityId', type: 'number' })
+  @ApiQuery({
+    name: 'servedOnly',
+    type: 'boolean',
+    required: false,
+    description:
+      'When true, only return districts covered by at least one tailor and one courier',
+  })
   @ApiOkResponse({ type: DisplayDistrictDTO, isArray: true })
   async getDistricts(
-    @Param('cityId') cityId: string
+    @Param('cityId') cityId: string,
+    @Query('servedOnly') servedOnly?: string
   ): Promise<DisplayDistrictDTO[]> {
+    const id = Number(cityId);
+    const onlyServed = servedOnly === 'true' || servedOnly === '1';
+    const serviceableIds = onlyServed
+      ? await getServiceableDistrictIds(this._dataReader.queries, id)
+      : null;
+
     const districts = await this._dataReader.queries.district.findMany({
-      where: { cityId: Number(cityId) },
+      where: {
+        cityId: id,
+        id: serviceableIds ? { in: [...serviceableIds] } : undefined,
+      },
       orderBy: { nameEn: 'asc' },
     });
 

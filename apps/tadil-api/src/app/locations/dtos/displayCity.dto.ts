@@ -19,4 +19,9 @@ export class DisplayCityDTO {
   lat!: number | null;
   @ApiProperty({ nullable: true, type: Number })
   lng!: number | null;
+  @ApiProperty({
+    description:
+      'True when the city has at least one tailor and one courier address',
+  })
+  isServiceable!: boolean;
 }

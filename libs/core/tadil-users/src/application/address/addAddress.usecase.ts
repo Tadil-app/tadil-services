@@ -51,6 +51,18 @@ export class AddAddressUseCase {
       throw new InvalidCommandException('Location is required');
     }
 
+    if (command.cityId != null) {
+      const serviceable = await this._usersRepository.isCityServiceable(
+        command.cityId,
+        command.districtId
+      );
+      if (!serviceable) {
+        throw new InvalidCommandException(
+          'Service is not available in this city yet'
+        );
+      }
+    }
+
     try {
       const address: Address = {
         id: uuid(),

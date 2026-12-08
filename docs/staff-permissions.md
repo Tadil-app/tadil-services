@@ -12,7 +12,7 @@ check), or `@Public`.
 | orders | `.read` | — | — | — | Assignment requires `.read + orders.assign_tailor`. |
 | login requests | `.read` | — | — | — | Approve/reject require `.read` plus the action. |
 | payouts | `.read` | — | — | — | Fulfill/reject require `.read` plus the action. |
-| locations | `.read` | — | — | — | |
+| locations | `.read` | — | `.read + .update` | — | Inspect derived markets (tailor+courier) and waitlist demand. |
 | staff | `.read` | `.read + .create` | `.read + .update` | — | Invite, reset, activate, deactivate and change assignments. |
 | roles | `.read` | `.read + .create` | `.read + .update` | `.read + .delete` | System role is immutable. |
 

@@ -25,4 +25,9 @@ export interface UsersRepository {
   deleteAddress(id: string): Promise<void>;
   /** True when any non-done order still points at this address. */
   hasOpenOrdersForAddress(addressId: string): Promise<boolean>;
+  /** Soft-launch coverage check for customer addresses/orders. */
+  isCityServiceable(
+    cityId: number,
+    districtId?: string | null
+  ): Promise<boolean>;
 }

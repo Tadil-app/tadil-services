@@ -13,9 +13,12 @@
 
 ## Key Features & Optimizations
 
+### Soft-launch city coverage
+Customers and guests must pick a city on first open (`CityGateView`). A city is available only when it has at least one tailor and one courier; otherwise users land on a waitlist screen. Address creation and order placement are also rejected by the API outside those markets. Tailors and couriers skip the gate.
+
 ### Guest Mode & Smart Routing
 The app supports unauthenticated browsing to maximize conversion rates.
-- **Unrestricted Catalog:** Guests can browse predefined and custom models, and build their cart without logging in.
+- **Unrestricted Catalog:** Guests can browse predefined and custom models, and build their cart without logging in (after choosing a served city).
 - **Smart Redirects:** The Vue Router intercepts protected actions (like proceeding to checkout). It redirects the user to the login screen, appending a `?redirect` query parameter, ensuring they are seamlessly returned to their intended destination post-login.
 - **Defensive UI:** Protected views (like the Dashboard) use `onIonViewWillEnter` to block unauthorized background API calls during fast Ionic tab transitions, providing an `EmptyState` prompt for guests.
 

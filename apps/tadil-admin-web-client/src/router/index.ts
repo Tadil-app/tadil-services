@@ -65,6 +65,11 @@ const pages: Array<
     () => import('@/views/settings/SettingsView.vue'),
   ],
   [
+    'markets',
+    'locations.read',
+    () => import('@/views/markets/MarketsView.vue'),
+  ],
+  [
     'staff',
     'staff.read',
     () => import('@/views/staff/StaffManagementView.vue'),

@@ -21,6 +21,7 @@ export const PERMISSIONS = [
   'payouts.fulfill',
   'payouts.reject',
   'locations.read',
+  'locations.update',
   'settings.read',
   'settings.update',
   'staff.read',
