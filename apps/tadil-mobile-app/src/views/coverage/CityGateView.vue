@@ -1,128 +1,131 @@
 <template>
   <IonPage>
-    <IonContent class="ion-padding">
+    <!-- scroll-y off: nested city-list owns touch scroll on phones -->
+    <IonContent class="gate-content ion-padding" :scroll-y="false" :fullscreen="true">
       <div class="gate-page">
         <IonCard color="light" class="gate-card">
-          <div class="gate-lang">
-            <LanguageSwitcher />
-          </div>
-
-          <div class="gate-brand">
-            <img src="/Tadil_logo.svg" alt="Tadil-تعديل" />
-          </div>
-
-          <div class="gate-welcome">
-            <p class="gate-eyebrow">{{ $t("coverage.gate.welcomeEyebrow") }}</p>
-            <h1>{{ $t("coverage.gate.welcomeTitle") }}</h1>
-            <p class="gate-lead">{{ $t("coverage.gate.welcomeBody") }}</p>
-          </div>
-
-          <div class="gate-actions">
-            <IonButton
-              expand="block"
-              fill="outline"
-              color="primary"
-              class="locate-btn"
-              :disabled="locating"
-              @click="useMyLocation"
-            >
-              <IonSpinner v-if="locating" name="crescent" />
-              <template v-else>
-                <IonIcon slot="start" :icon="locateOutline" />
-                {{ $t("coverage.gate.useLocation") }}
-              </template>
-            </IonButton>
-            <p v-if="locateError" class="error">{{ locateError }}</p>
-          </div>
-
-          <div class="gate-divider">
-            <span>{{ $t("coverage.gate.orChooseCity") }}</span>
-          </div>
-
-          <IonSearchbar
-            v-model="citySearch"
-            class="gate-search"
-            :placeholder="$t('coverage.gate.searchCity')"
-            :debounce="300"
-            @ion-input="onCitySearch"
-          />
-
-          <div v-if="locationsStore.loadingCities" class="picker-state">
-            <IonSpinner name="crescent" color="primary" />
-          </div>
-          <div v-else class="city-list">
-            <div
-              v-for="city in locationsStore.cities"
-              :key="city.id"
-              class="city-block"
-              :class="{ expanded: expandedCityId === city.id }"
-            >
-              <button
-                type="button"
-                class="city-row"
-                :aria-expanded="expandedCityId === city.id"
-                @click="toggleCity(city)"
-              >
-                <span class="city-main">
-                  <span class="city-name">{{ localizedCity(city) }}</span>
-                  <span
-                    class="city-badge"
-                    :class="city.isServiceable ? 'is-available' : 'is-soon'"
-                  >
-                    {{
-                      city.isServiceable
-                        ? $t("coverage.gate.available")
-                        : $t("coverage.gate.comingSoon")
-                    }}
-                  </span>
-                </span>
-                <IonIcon
-                  class="city-chevron"
-                  :icon="
-                    expandedCityId === city.id
-                      ? chevronUpOutline
-                      : chevronDownOutline
-                  "
-                />
-              </button>
-
-              <div v-if="expandedCityId === city.id" class="district-panel">
-                <p class="district-hint">{{ $t("coverage.gate.chooseDistrict") }}</p>
-
-                <div v-if="loadingDistrictsFor === city.id" class="picker-state compact">
-                  <IonSpinner name="crescent" color="primary" />
-                </div>
-
-                <template v-else>
-                  <button
-                    v-for="district in districtsFor(city.id)"
-                    :key="district.id"
-                    type="button"
-                    class="district-row"
-                    @click="pickDistrict(city, district)"
-                  >
-                    <span class="district-name">{{ localizedDistrict(district) }}</span>
-                    <IonIcon :icon="chevronForwardOutline" class="district-go" />
-                  </button>
-
-                  <button
-                    v-if="districtsFor(city.id).length === 0"
-                    type="button"
-                    class="district-row whole-city"
-                    @click="pickWholeCity(city)"
-                  >
-                    <span class="district-name">
-                      {{ $t("coverage.gate.wholeCity") }}
-                    </span>
-                    <IonIcon :icon="chevronForwardOutline" class="district-go" />
-                  </button>
-                </template>
-              </div>
+          <div class="gate-card-body">
+            <div class="gate-lang">
+              <LanguageSwitcher />
             </div>
 
-            <p v-if="locationsStore.cities.length === 0" class="picker-state">
-              {{ $t("coverage.gate.noCitiesFound") }}
-            </p>
+            <div class="gate-brand">
+              <img src="/Tadil_logo.svg" alt="Tadil-تعديل" />
+            </div>
+
+            <div class="gate-welcome">
+              <p class="gate-eyebrow">{{ $t("coverage.gate.welcomeEyebrow") }}</p>
+              <h1>{{ $t("coverage.gate.welcomeTitle") }}</h1>
+              <p class="gate-lead">{{ $t("coverage.gate.welcomeBody") }}</p>
+            </div>
+
+            <div class="gate-actions">
+              <IonButton
+                expand="block"
+                fill="outline"
+                color="primary"
+                class="locate-btn"
+                :disabled="locating"
+                @click="useMyLocation"
+              >
+                <IonSpinner v-if="locating" name="crescent" />
+                <template v-else>
+                  <IonIcon slot="start" :icon="locateOutline" />
+                  {{ $t("coverage.gate.useLocation") }}
+                </template>
+              </IonButton>
+              <p v-if="locateError" class="error">{{ locateError }}</p>
+            </div>
+
+            <div class="gate-divider">
+              <span>{{ $t("coverage.gate.orChooseCity") }}</span>
+            </div>
+
+            <IonSearchbar
+              v-model="citySearch"
+              class="gate-search"
+              :placeholder="$t('coverage.gate.searchCity')"
+              :debounce="300"
+              @ion-input="onCitySearch"
+            />
+
+            <div v-if="locationsStore.loadingCities" class="picker-state">
+              <IonSpinner name="crescent" color="primary" />
+            </div>
+            <div v-else class="city-list">
+              <div
+                v-for="city in locationsStore.cities"
+                :key="city.id"
+                class="city-block"
+                :class="{ expanded: expandedCityId === city.id }"
+              >
+                <button
+                  type="button"
+                  class="city-row"
+                  :aria-expanded="expandedCityId === city.id"
+                  @click="toggleCity(city)"
+                >
+                  <span class="city-main">
+                    <span class="city-name">{{ localizedCity(city) }}</span>
+                    <span
+                      class="city-badge"
+                      :class="city.isServiceable ? 'is-available' : 'is-soon'"
+                    >
+                      {{
+                        city.isServiceable
+                          ? $t("coverage.gate.available")
+                          : $t("coverage.gate.comingSoon")
+                      }}
+                    </span>
+                  </span>
+                  <IonIcon
+                    class="city-chevron"
+                    :icon="
+                      expandedCityId === city.id
+                        ? chevronUpOutline
+                        : chevronDownOutline
+                    "
+                  />
+                </button>
+
+                <div v-if="expandedCityId === city.id" class="district-panel">
+                  <p class="district-hint">{{ $t("coverage.gate.chooseDistrict") }}</p>
+
+                  <div v-if="loadingDistrictsFor === city.id" class="picker-state compact">
+                    <IonSpinner name="crescent" color="primary" />
+                  </div>
+
+                  <template v-else>
+                    <button
+                      v-for="district in districtsFor(city.id)"
+                      :key="district.id"
+                      type="button"
+                      class="district-row"
+                      @click="pickDistrict(city, district)"
+                    >
+                      <span class="district-name">{{ localizedDistrict(district) }}</span>
+                      <IonIcon :icon="chevronForwardOutline" class="district-go" />
+                    </button>
+
+                    <button
+                      v-if="districtsFor(city.id).length === 0"
+                      type="button"
+                      class="district-row whole-city"
+                      @click="pickWholeCity(city)"
+                    >
+                      <span class="district-name">
+                        {{ $t("coverage.gate.wholeCity") }}
+                      </span>
+                      <IonIcon :icon="chevronForwardOutline" class="district-go" />
+                    </button>
+                  </template>
+                </div>
+              </div>
+
+              <p v-if="locationsStore.cities.length === 0" class="picker-state">
+                {{ $t("coverage.gate.noCitiesFound") }}
+              </p>
+            </div>
           </div>
         </IonCard>
       </div>
@@ -280,7 +283,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-ion-content {
+.gate-content {
   --background: radial-gradient(
       ellipse at 18% 16%,
       rgba(200, 112, 130, 0.16),
@@ -294,59 +297,79 @@ ion-content {
     linear-gradient(135deg, #fffdf9 0%, #fff6f3 48%, #fffaf6 100%);
 }
 
-ion-content::part(scroll) {
+.gate-content::part(scroll) {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
 }
 
 .gate-page {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  flex: 1 1 auto;
   height: 100%;
-  padding: 12px 4px 16px;
+  max-height: 100%;
+  min-height: 0;
+  padding: 8px 4px 12px;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .gate-card {
-  display: flex;
-  flex-direction: column;
   flex: 1 1 auto;
   width: min(100%, 430px);
-  min-height: 100%;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
   margin: 0 auto;
-  padding: 16px 20px 24px;
   border: 1px solid rgba(80, 26, 46, 0.22);
   border-radius: 24px;
   box-shadow: 0 16px 38px rgba(80, 26, 46, 0.14);
+  overflow: hidden;
+}
+
+.gate-card-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  padding: 12px 16px 16px;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .gate-lang {
+  flex: 0 0 auto;
   display: flex;
   justify-content: center;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .gate-brand {
+  flex: 0 0 auto;
   display: grid;
   place-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 
 .gate-brand img {
-  width: 148px;
-  height: 148px;
+  width: min(128px, 28vw);
+  height: min(128px, 28vw);
   object-fit: contain;
 }
 
 .gate-welcome {
+  flex: 0 0 auto;
   text-align: center;
-  margin-bottom: 28px;
+  margin-bottom: 14px;
   padding-inline: 6px;
 }
 
 .gate-eyebrow {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   color: var(--ion-color-secondary);
   font-size: 13px;
   font-weight: 700;
@@ -355,9 +378,9 @@ ion-content::part(scroll) {
 }
 
 .gate-welcome h1 {
-  margin: 0 0 14px;
+  margin: 0 0 10px;
   color: var(--ion-color-primary);
-  font-size: 1.55rem;
+  font-size: 1.45rem;
   font-weight: 800;
   line-height: 1.3;
 }
@@ -365,12 +388,13 @@ ion-content::part(scroll) {
 .gate-lead {
   margin: 0;
   color: var(--ion-step-400);
-  font-size: 0.98rem;
-  line-height: 1.6;
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
 .gate-actions {
-  margin-bottom: 14px;
+  flex: 0 0 auto;
+  margin-bottom: 10px;
 }
 
 .locate-btn {
@@ -389,11 +413,12 @@ ion-content::part(scroll) {
 }
 
 .gate-divider {
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 10px;
-  margin: 4px 0 12px;
+  margin: 2px 0 8px;
   color: var(--ion-step-350);
   font-size: 12px;
   font-weight: 600;
@@ -407,11 +432,12 @@ ion-content::part(scroll) {
 }
 
 .gate-search {
+  flex: 0 0 auto;
   --background: rgba(255, 253, 251, 0.9);
   --border-radius: 12px;
   --box-shadow: none;
   padding: 0;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
 }
 
 .city-list {
@@ -420,8 +446,13 @@ ion-content::part(scroll) {
   gap: 8px;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   padding-inline-end: 2px;
+  padding-bottom: 4px;
 }
 
 .city-block {
@@ -557,13 +588,49 @@ ion-content::part(scroll) {
 }
 
 @media (max-height: 720px) {
+  .gate-brand {
+    margin-bottom: 4px;
+  }
+
   .gate-brand img {
-    width: 112px;
-    height: 112px;
+    width: 88px;
+    height: 88px;
+  }
+
+  .gate-welcome {
+    margin-bottom: 10px;
   }
 
   .gate-welcome h1 {
-    font-size: 1.35rem;
+    margin-bottom: 6px;
+    font-size: 1.25rem;
+  }
+
+  .gate-lead {
+    font-size: 0.88rem;
+    line-height: 1.4;
+  }
+
+  .gate-eyebrow {
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-height: 580px) {
+  .gate-brand img {
+    width: 64px;
+    height: 64px;
+  }
+
+  .gate-welcome {
+    margin-bottom: 8px;
+  }
+
+  .gate-lead {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 }
 </style>
