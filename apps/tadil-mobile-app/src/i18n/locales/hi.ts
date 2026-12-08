@@ -544,6 +544,8 @@ export const hi = {
       useLocation: "मेरी वर्तमान लोकेशन उपयोग करें",
       locateDenied: "लोकेशन अनुमति अस्वीकृत। सेटिंग्स में सक्षम करें।",
       locateFailed: "आपकी लोकेशन नहीं मिली। फिर कोशिश करें।",
+      locateTooFar:
+        "आपकी लोकेशन के पास कोई Tadil शहर नहीं है। सूची से शहर चुनें।",
       available: "अभी उपलब्ध",
       comingSoon: "जल्द आ रहा है",
       noCitiesFound: "कोई शहर नहीं मिला",

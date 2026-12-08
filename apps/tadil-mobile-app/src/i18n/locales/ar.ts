@@ -545,6 +545,8 @@ export const ar = {
       useLocation: "استخدم موقعي الحالي",
       locateDenied: "تم رفض إذن الموقع. فعّله من الإعدادات.",
       locateFailed: "تعذر الحصول على موقعك. حاول مرة أخرى.",
+      locateTooFar:
+        "لا توجد مدينة Tadil قريبة من موقعك. اختر مدينة من القائمة.",
       available: "متاح الآن",
       comingSoon: "قريبًا",
       noCitiesFound: "لم يتم العثور على مدن",

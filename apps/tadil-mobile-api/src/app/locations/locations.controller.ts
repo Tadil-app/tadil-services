@@ -157,9 +157,11 @@ export class LocationsController {
       throw new BadRequestException('lat and lng are required numbers');
     }
 
-    // Ignore matches farther than this — otherwise GPS far from KSA can
-    // snap to a random city and skip or misuse the waitlist.
-    const MAX_NEAREST_KM = 75;
+    // Inside KSA, allow a wide radius so rural pins still match a city.
+    // Outside KSA, keep a tight radius so distant GPS cannot snap into a
+    // served market and skip the waitlist by accident.
+    const inKsa = lat >= 16 && lat <= 32.5 && lng >= 34.5 && lng <= 55.7;
+    const MAX_NEAREST_KM = inKsa ? 450 : 75;
 
     const [cities, serviceableIds] = await Promise.all([
       this._dataReader.queries.city.findMany({

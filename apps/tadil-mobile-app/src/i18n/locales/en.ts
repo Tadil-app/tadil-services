@@ -544,6 +544,8 @@ export const en = {
       useLocation: "Use my current location",
       locateDenied: "Location permission denied. Enable it in settings.",
       locateFailed: "Could not get your location. Try again.",
+      locateTooFar:
+        "No Tadil city is close to your location. Choose a city from the list.",
       available: "Available now",
       comingSoon: "Coming soon",
       noCitiesFound: "No cities found",

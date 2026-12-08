@@ -543,6 +543,8 @@ export const ur = {
       useLocation: "میری موجودہ لوکیشن استعمال کریں",
       locateDenied: "لوکیشن کی اجازت مسترد۔ سیٹنگز میں فعال کریں۔",
       locateFailed: "آپ کی لوکیشن نہیں ملی۔ دوبارہ کوشش کریں۔",
+      locateTooFar:
+        "آپ کی لوکیشن کے قریب کوئی Tadil شہر نہیں۔ فہرست سے شہر منتخب کریں۔",
       available: "اب دستیاب",
       comingSoon: "جلد آرہا ہے",
       noCitiesFound: "کوئی شہر نہیں ملا",

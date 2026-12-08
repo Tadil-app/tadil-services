@@ -240,18 +240,49 @@ async function pickWholeCity(city: DisplayCityDTO) {
   await confirmSelection(city, null);
 }
 
+async function readDeviceCoords() {
+  try {
+    await Geolocation.requestPermissions();
+  } catch {
+    // Web browsers use the native permission prompt on getCurrentPosition.
+  }
+
+  try {
+    return await Geolocation.getCurrentPosition({
+      enableHighAccuracy: true,
+      timeout: 12000,
+    });
+  } catch {
+    // Indoor / browser GPS often fails on high accuracy — retry loosely.
+    return await Geolocation.getCurrentPosition({
+      enableHighAccuracy: false,
+      timeout: 15000,
+      maximumAge: 60_000,
+    });
+  }
+}
+
 async function useMyLocation() {
   locating.value = true;
   locateError.value = "";
   try {
-    const { coords } = await Geolocation.getCurrentPosition({
-      enableHighAccuracy: true,
-      timeout: 15000,
-    });
-    const { data } = await apiClient.locationsControllerGetNearest({
-      lat: coords.latitude,
-      lng: coords.longitude,
-    });
+    const { coords } = await readDeviceCoords();
+    let data;
+    try {
+      ({ data } = await apiClient.locationsControllerGetNearest({
+        lat: coords.latitude,
+        lng: coords.longitude,
+      }));
+    } catch (apiError: any) {
+      const apiMessage = String(
+        apiError?.response?.data?.message ?? apiError?.message ?? apiError
+      );
+      if (/no city found near/i.test(apiMessage)) {
+        locateError.value = t("coverage.gate.locateTooFar");
+        return;
+      }
+      throw apiError;
+    }
     if (!data.isServiceable) {
       await coverageStore.selectLocation(data, null);
       await router.replace({ name: "city-waitlist" });
