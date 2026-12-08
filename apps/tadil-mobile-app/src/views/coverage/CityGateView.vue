@@ -1,7 +1,6 @@
 <template>
   <IonPage>
-    <!-- scroll-y off: nested city-list owns touch scroll on phones -->
-    <IonContent class="gate-content ion-padding" :scroll-y="false" :fullscreen="true">
+    <IonContent class="gate-content ion-padding" :fullscreen="true">
       <div class="gate-page">
         <IonCard color="light" class="gate-card">
           <div class="gate-card-body">
@@ -300,29 +299,20 @@ onMounted(async () => {
 .gate-content::part(scroll) {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  max-height: 100%;
-  overflow: hidden;
+  min-height: 100%;
 }
 
 .gate-page {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
+  min-height: 100%;
   padding: 8px 4px 12px;
   box-sizing: border-box;
-  overflow: hidden;
 }
 
 .gate-card {
-  flex: 1 1 auto;
   width: min(100%, 430px);
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
+  min-height: min(100%, calc(100dvh - 24px));
   margin: 0 auto;
   border: 1px solid rgba(80, 26, 46, 0.22);
   border-radius: 24px;
@@ -333,12 +323,9 @@ onMounted(async () => {
 .gate-card-body {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
+  min-height: min(100%, calc(100dvh - 24px));
   padding: 12px 16px 16px;
   box-sizing: border-box;
-  overflow: hidden;
 }
 
 .gate-lang {
@@ -446,6 +433,7 @@ onMounted(async () => {
   gap: 8px;
   flex: 1 1 auto;
   min-height: 0;
+  max-height: clamp(220px, 42vh, 420px);
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
