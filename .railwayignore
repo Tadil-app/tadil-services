@@ -5,7 +5,8 @@ apps/tadil-mobile-app/releases
 dist
 tmp
 out-tsc
-coverage
+# Only the test-coverage report dir at repo root (not src/views/coverage).
+/coverage
 uploads
 docs/*.pdf
 docs/*.html
