@@ -153,6 +153,8 @@ export const ur = {
       noDistrictsFound: "کوئی علاقہ نہیں ملا",
       location: "مقام",
       pickOnMap: "نقشے پر منتخب کریں",
+      pickCityFirst: "پہلے شہر منتخب کریں",
+      pickDistrictFirst: "پہلے ضلع منتخب کریں",
       locationSet: "مقام طے ہو گیا",
       mapHint: "پن کو اپنی گلی پر دبائیں یا کھینچیں",
       locateMe: "میرا موجودہ مقام تلاش کریں",

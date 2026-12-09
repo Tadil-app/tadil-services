@@ -36,10 +36,24 @@
         </IonLabel>
       </IonItem>
 
-      <IonItem :button="canEdit" :detail="canEdit" :disabled="!canEdit || !canPickOnMap || loadingBoundary" @click="openMapPicker">
+      <IonItem
+        :button="canEdit && canPickOnMap"
+        :detail="canEdit && canPickOnMap"
+        :disabled="!canEdit || !canPickOnMap || loadingBoundary"
+        @click="openMapPicker"
+      >
         <IonLabel>
           <p class="picker-label">{{ $t("profileSettings.profile.location") }}</p>
           <span v-if="hasLocation">{{ $t("profileSettings.profile.locationSet") }}</span>
+          <span v-else-if="!selectedCityId" class="placeholder">
+            {{ $t("profileSettings.profile.pickCityFirst") }}
+          </span>
+          <span
+            v-else-if="cityHasDistricts && !selectedDistrictId"
+            class="placeholder"
+          >
+            {{ $t("profileSettings.profile.pickDistrictFirst") }}
+          </span>
           <span v-else class="placeholder">{{ $t("profileSettings.profile.pickOnMap") }}</span>
         </IonLabel>
         <IonSpinner v-if="loadingBoundary" slot="end" name="crescent" />
@@ -230,13 +244,11 @@ const isGeocoding = ref(false);
 const RIYADH = { lat: 24.7136, lng: 46.6753 };
 const cityCoords = ref<{ lat: number; lng: number } | null>(null);
 
-const canPickOnMap = computed(() => !!cityCoords.value || form.latitude != null);
 const hasLocation = computed(() => form.latitude != null && form.longitude != null);
 const hasCity = computed(() => !!(form.cityNameEn || form.cityNameAr));
-// A valid address needs a city and a pinned location. District stays optional.
+const hasDistrict = computed(() => !!selectedDistrictId.value);
 // Only customers may add/edit/delete; couriers/tailors view their address read-only.
 const isCustomer = computed(() => authStore.userRole === "customer");
-const canSave = computed(() => isCustomer.value && hasCity.value && hasLocation.value);
 const canEdit = computed(() => isCustomer.value);
 const canDelete = computed(() => !!props.addressId && isCustomer.value);
 const mapCenter = computed(() => cityCoords.value ?? RIYADH);
@@ -286,6 +298,23 @@ const districts = computed<DisplayDistrictDTO[]>(() =>
   selectedCityId.value
     ? locationsStore.districtsByCity[selectedCityId.value] ?? []
     : []
+);
+
+const cityHasDistricts = computed(() => districts.value.length > 0);
+
+/** Map pin only after city (+ district when the city has served districts). */
+const canPickOnMap = computed(() => {
+  if (!selectedCityId.value) return false;
+  if (cityHasDistricts.value && !hasDistrict.value) return false;
+  return !!cityCoords.value || form.latitude != null;
+});
+
+const canSave = computed(
+  () =>
+    isCustomer.value &&
+    hasCity.value &&
+    hasLocation.value &&
+    (!cityHasDistricts.value || hasDistrict.value)
 );
 
 const filteredDistricts = computed<DisplayDistrictDTO[]>(() => {
@@ -406,7 +435,8 @@ function selectDistrict(district: DisplayDistrictDTO) {
 }
 
 async function openMapPicker() {
-  // Constrain to the district if one is chosen, otherwise the whole city.
+  if (!canPickOnMap.value) return;
+  // Prefer district fence; fall back to city when no served districts exist.
   loadingBoundary.value = true;
   try {
     activeBoundary.value = selectedDistrictId.value

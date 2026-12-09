@@ -153,6 +153,8 @@ export const hi = {
       noDistrictsFound: "कोई ज़िला नहीं मिला",
       location: "स्थान",
       pickOnMap: "मानचित्र पर चुनें",
+      pickCityFirst: "पहले शहर चुनें",
+      pickDistrictFirst: "पहले जिला चुनें",
       locationSet: "स्थान सेट हो गया",
       mapHint: "पिन को अपनी गली पर टैप करें या खींचें",
       locateMe: "मेरी वर्तमान स्थिति खोजें",

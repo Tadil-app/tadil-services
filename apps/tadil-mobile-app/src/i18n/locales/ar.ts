@@ -153,6 +153,8 @@ export const ar = {
       noDistrictsFound: "لا توجد أحياء",
       location: "الموقع",
       pickOnMap: "اختر على الخريطة",
+      pickCityFirst: "اختر المدينة أولاً",
+      pickDistrictFirst: "اختر الحي أولاً",
       locationSet: "تم تحديد الموقع",
       mapHint: "اضغط أو اسحب المؤشر إلى شارعك",
       locateMe: "تحديد موقعي الحالي",

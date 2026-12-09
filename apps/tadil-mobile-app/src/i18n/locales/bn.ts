@@ -154,6 +154,8 @@ export const bn = {
       noDistrictsFound: "কোনো এলাকা পাওয়া যায়নি",
       location: "অবস্থান",
       pickOnMap: "মানচিত্রে নির্বাচন করুন",
+      pickCityFirst: "আগে একটি শহর নির্বাচন করুন",
+      pickDistrictFirst: "আগে একটি জেলা নির্বাচন করুন",
       locationSet: "অবস্থান নির্ধারিত হয়েছে",
       mapHint: "পিনটি আপনার রাস্তায় ট্যাপ করুন বা টেনে আনুন",
       locateMe: "আমার বর্তমান অবস্থান খুঁজুন",

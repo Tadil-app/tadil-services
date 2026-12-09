@@ -153,6 +153,8 @@ export const en = {
       noDistrictsFound: "No districts found",
       location: "Location",
       pickOnMap: "Pick on map",
+      pickCityFirst: "Select a city first",
+      pickDistrictFirst: "Select a district first",
       locationSet: "Location set",
       mapHint: "Tap or drag the pin to your street",
       locateMe: "Locate my current position",
