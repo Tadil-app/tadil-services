@@ -552,6 +552,7 @@ export const bn = {
       comingSoon: "শীঘ্রই আসছে",
       noCitiesFound: "কোনো শহর পাওয়া যায়নি",
       noDistrictsFound: "কোনো এলাকা পাওয়া যায়নি",
+      skip: "এখন এড়িয়ে যান এবং অ্যাপ ব্রাউজ করুন",
     },
     waitlist: {
       title: "শীঘ্রই আসছে",

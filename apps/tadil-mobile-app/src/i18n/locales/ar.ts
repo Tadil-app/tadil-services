@@ -553,6 +553,7 @@ export const ar = {
       comingSoon: "قريبًا",
       noCitiesFound: "لم يتم العثور على مدن",
       noDistrictsFound: "لم يتم العثور على أحياء",
+      skip: "تخطَّ الآن وتصفح التطبيق",
     },
     waitlist: {
       title: "قريبًا",

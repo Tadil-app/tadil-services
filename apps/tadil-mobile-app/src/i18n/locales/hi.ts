@@ -552,6 +552,7 @@ export const hi = {
       comingSoon: "जल्द आ रहा है",
       noCitiesFound: "कोई शहर नहीं मिला",
       noDistrictsFound: "कोई जिला नहीं मिला",
+      skip: "अभी छोड़ें और ऐप देखें",
     },
     waitlist: {
       title: "जल्द आ रहा है",

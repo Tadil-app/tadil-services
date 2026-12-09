@@ -19,8 +19,10 @@ export const useCoverageStore = defineStore("coverage", () => {
   const isServiceable = computed(
     () => !!selectedCity.value?.isServiceable
   );
+  // Ready alone dismisses the gate (served city pick OR explicit skip).
+  // Unserved picks keep ready=false so the waitlist route still wins.
   const needsCityGate = computed(
-    () => initialized.value && (!ready.value || !isServiceable.value)
+    () => initialized.value && !ready.value
   );
 
   async function init() {
@@ -111,6 +113,16 @@ export const useCoverageStore = defineStore("coverage", () => {
     await Preferences.set({ key: CITY_READY_KEY, value: "0" });
   }
 
+  /** Browse the app without picking a city (gate can show again after clearCity). */
+  async function skipGate() {
+    selectedCity.value = null;
+    selectedDistrict.value = null;
+    ready.value = true;
+    await Preferences.remove({ key: CITY_ID_KEY });
+    await Preferences.remove({ key: DISTRICT_ID_KEY });
+    await Preferences.set({ key: CITY_READY_KEY, value: "1" });
+  }
+
   async function joinWaitlist(phone?: string) {
     if (!selectedCity.value) {
       throw new Error("No city selected");
@@ -133,6 +145,7 @@ export const useCoverageStore = defineStore("coverage", () => {
     selectCity,
     selectLocation,
     clearCity,
+    skipGate,
     joinWaitlist,
   };
 });

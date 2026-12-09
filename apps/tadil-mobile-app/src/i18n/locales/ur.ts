@@ -551,6 +551,7 @@ export const ur = {
       comingSoon: "جلد آرہا ہے",
       noCitiesFound: "کوئی شہر نہیں ملا",
       noDistrictsFound: "کوئی علاقہ نہیں ملا",
+      skip: "ابھی چھوڑیں اور ایپ دیکھیں",
     },
     waitlist: {
       title: "جلد آرہا ہے",

@@ -125,6 +125,10 @@
                 {{ $t("coverage.gate.noCitiesFound") }}
               </p>
             </div>
+
+            <button type="button" class="gate-skip" @click="skipGate">
+              {{ $t("coverage.gate.skip") }}
+            </button>
           </div>
         </IonCard>
       </div>
@@ -305,6 +309,11 @@ async function useMyLocation() {
   } finally {
     locating.value = false;
   }
+}
+
+async function skipGate() {
+  await coverageStore.skipGate();
+  await router.replace({ name: "customer-new-order-category-selection" });
 }
 
 onMounted(async () => {
@@ -621,6 +630,27 @@ onMounted(async () => {
 
 .picker-state.compact {
   padding: 0.85rem 0;
+}
+
+.gate-skip {
+  flex: 0 0 auto;
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ion-step-350);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.gate-skip:active {
+  color: var(--ion-color-primary);
 }
 
 @media (max-height: 720px) {

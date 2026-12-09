@@ -552,6 +552,7 @@ export const en = {
       comingSoon: "Coming soon",
       noCitiesFound: "No cities found",
       noDistrictsFound: "No districts found",
+      skip: "Skip for now and browse the app",
     },
     waitlist: {
       title: "Coming soon",
