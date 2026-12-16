@@ -49,6 +49,21 @@ jobs:
           path.write_text(text)
           PY
 
+      - name: Use the App Store Firebase config
+        env:
+          IOS_STORE_GOOGLE_SERVICE_INFO_BASE64: ${{ secrets.IOS_STORE_GOOGLE_SERVICE_INFO_BASE64 }}
+        run: |
+          echo -n "$IOS_STORE_GOOGLE_SERVICE_INFO_BASE64" | base64 --decode -o ios/App/App/GoogleService-Info.plist
+          python3 - << 'PY'
+          import plistlib
+          from pathlib import Path
+          data = plistlib.loads(Path("ios/App/App/GoogleService-Info.plist").read_bytes())
+          bundle = data.get("BUNDLE_ID")
+          if bundle != "com.mbtker.Tadil":
+              raise SystemExit(f"unexpected Firebase bundle id: {bundle}")
+          print("Firebase plist bundle:", bundle)
+          PY
+
       - name: Install the Apple Certificate and Provisioning Profile
         env:
           BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}

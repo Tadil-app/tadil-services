@@ -61,13 +61,12 @@ app.use(pinia);
 
 const authStore = useAuthStore();
 
-// A signed-in request rejected with 401 means the saved session is no longer
-// valid (expired, or the server's signing key changed): sign out and go to
-// login, instead of leaving every screen failing on its own.
+// A 401 signs the user out only when the server refused the login this phone
+// still has saved. A stale request must not clear a tailor who is already
+// signed in and opening an order from a notification.
 apiInstance.instance.interceptors.response.use(undefined, async (error) => {
-  const sentToken = !!error?.config?.headers?.Authorization;
-  if (error?.response?.status === 401 && sentToken && authStore.token) {
-    await authStore.logout();
+  if (error?.response?.status === 401) {
+    await authStore.noteUnauthorized(error?.config?.headers);
   }
   return Promise.reject(error);
 });

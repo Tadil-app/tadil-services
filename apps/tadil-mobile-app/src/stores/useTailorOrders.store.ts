@@ -29,7 +29,8 @@ export const useTailorOrdersStore = defineStore("tailorOrders", () => {
 
   async function fetchOrders(refresher?: RefresherCustomEvent) {
     const authStore = useAuthStore();
-    if (!authStore.userId) return;
+    await authStore.initAuth();
+    if (!authStore.userId || authStore.userRole !== "tailor") return;
     isLoading.value = true;
     try {
       const { data } = await apiClient.tailorControllerGetOrders(

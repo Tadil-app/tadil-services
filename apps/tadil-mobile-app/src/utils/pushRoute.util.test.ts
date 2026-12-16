@@ -25,6 +25,14 @@ describe("order push routes", () => {
     expect(getPushOrderPath("customer", { type: "customer.chatMessage" })).toBe("/customer/orders");
   });
 
+  it("reads an iOS payload whose data is nested", () => {
+    expect(
+      getPushOrderPath("tailor", {
+        data: { type: "tailor.orderAvailable", reference: "TAD-7" },
+      }),
+    ).toBe("/tailor/orders/TAD-7");
+  });
+
   it("ignores alerts for another role or an unknown payload", () => {
     expect(getPushOrderPath("tailor", { type: "courier.pickupAvailable", reference: "TAD-1" })).toBeUndefined();
     expect(getPushOrderPath("customer", { type: "tailor.orderAssigned", reference: "TAD-1" })).toBeUndefined();

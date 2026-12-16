@@ -225,6 +225,7 @@ const routes: Array<RouteRecordRaw> = [
 ];
 
 import { useAuthStore, useCoverageStore } from "@/stores";
+import { redirectForSignedInUser } from "@/utils/sessionAccess.util";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -234,11 +235,11 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore();
   const coverageStore = useCoverageStore();
-  
-  // 1. Ensure auth is initialized from storage
-  if (!authStore.userId && !from.name) {
-    await authStore.initAuth();
-  }
+
+  // Always wait for the phone's saved login. A notification can open an order
+  // before the first screen, and deciding too early sends a signed-in tailor
+  // to the login page.
+  await authStore.initAuth();
 
   const isAuthenticated = !!authStore.token;
   const userRole = authStore.userRole;
@@ -265,6 +266,11 @@ router.beforeEach(async (to, from, next) => {
     if (from.name === "customer-checkout") {
       return next({ name: "customer-cart" });
     }
+    // The notification opened the order, the guard briefly aimed at login,
+    // and the saved session has since been recognized: continue to that order
+    // when it belongs to this role.
+    const redirect = redirectForSignedInUser(userRole, to.query.redirect);
+    if (redirect) return next(redirect);
     if (userRole === "tailor") return next({ name: "tailor-dashboard" });
     if (userRole === "courier") return next({ name: "courier-dashboard" });
     return next({ name: "customer-dashboard" });
