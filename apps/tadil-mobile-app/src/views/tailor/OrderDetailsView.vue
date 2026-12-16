@@ -271,15 +271,18 @@ function callContact(phone: string) {
 }
 
 async function findOrderById() {
+  // The notification can open this screen while the saved login is still loading.
+  await authStore.initAuth();
+  if (authStore.userRole !== "tailor") return;
   if (!props.orderId) {
     router.replace({ name: "tailor-orders" });
     return;
   }
   await fetchOrders();
   order.value = orders.value.find((o) => o.reference === props.orderId);
+  // Signed in, but this order is not one this tailor is allowed to open.
   if (!order.value) {
     router.replace({ name: "tailor-orders" });
-    return;
   }
 }
 
