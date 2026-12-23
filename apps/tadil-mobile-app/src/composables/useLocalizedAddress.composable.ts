@@ -4,8 +4,8 @@ import { useLanguageStore } from "@/stores";
 // field for the viewer's current language, falling back to English then Arabic
 // for any locale whose value is missing.
 type CityNames = {
-  cityNameAr: string;
-  cityNameEn: string;
+  cityNameAr?: string;
+  cityNameEn?: string;
   cityNameBn?: string;
   cityNameHi?: string;
   cityNameUr?: string;
