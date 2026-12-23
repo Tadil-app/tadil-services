@@ -14,7 +14,11 @@ import {
   ApiTags,
   ApiOperation,
 } from '@nestjs/swagger';
-import { DataReader } from '@tadil-database';
+import {
+  DataReader,
+  loadWorkerAreas,
+  orderAddressFilterForAreas,
+} from '@tadil-database';
 import { DisplayOrderDTO } from './dtos/order';
 import { InformationType } from '../customer/dtos';
 import { 
@@ -198,51 +202,15 @@ export class TailorController {
   }
 
   /**
-   * Orders waiting for a tailor in this tailor's area that they haven't
-   * declined, or null when the tailor has no address yet.
+   * Orders waiting for a tailor in any of this tailor's coverage areas that
+   * they haven't declined, or null when the tailor has no coverage yet.
    */
   private async _openOrdersFilter(tailorId: string) {
-    // 1. Fetch tailor's city and district
-    const tailorAddress = await this._dataReader.queries.address.findFirst({
-      where: { userId: tailorId },
-      select: {
-        cityId: true,
-        cityNameEn: true,
-        districtId: true,
-        districtNameEn: true,
-      },
-    });
-
-    if (!tailorAddress) {
-      return null; // No address, no open orders
+    const areas = await loadWorkerAreas(this._dataReader.queries, tailorId);
+    const tailorAreaFilter = orderAddressFilterForAreas(areas);
+    if (!tailorAreaFilter) {
+      return null; // No coverage, no open orders
     }
-
-    // Match orders in the same city by id when available, else by name.
-    const tailorCityFilter =
-      tailorAddress.cityId != null
-        ? { cityId: tailorAddress.cityId }
-        : { cityNameEn: tailorAddress.cityNameEn };
-
-    // District narrows the city only when BOTH sides have one: a tailor with
-    // just a city serves the whole city, and an order with just a city is open
-    // to any same-city tailor. When the tailor and the order both have a
-    // district, they must match (by id, falling back to name).
-    const tailorAreaFilter =
-      tailorAddress.districtId != null || tailorAddress.districtNameEn != null
-        ? {
-            AND: [
-              tailorCityFilter,
-              {
-                OR: [
-                  { districtId: null, districtNameEn: null },
-                  tailorAddress.districtId != null
-                    ? { districtId: tailorAddress.districtId }
-                    : { districtNameEn: tailorAddress.districtNameEn },
-                ],
-              },
-            ],
-          }
-        : tailorCityFilter;
 
     return {
       AND: [

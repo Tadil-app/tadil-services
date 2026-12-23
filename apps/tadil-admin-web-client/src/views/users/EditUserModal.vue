@@ -5,7 +5,7 @@
   <Modal
     v-model="isOpen"
     @close-modal="closeModal"
-    class="w-[480px] max-w-[95vw]"
+    class="w-[560px] max-w-[95vw]"
   >
     <div class="space-y-5">
       <div class="flex items-center gap-3 border-b border-border pb-4 pe-8">
@@ -80,6 +80,11 @@
           :show-validation="showAddressValidation"
           @valid-change="(v) => (addressValid = v)"
         />
+        <CoverageFields
+          v-if="selectedUserType !== ROLE.CUSTOMER"
+          v-model="coverages"
+          :show-validation="showCoverageValidation"
+        />
         <div class="space-y-1.5" v-if="selectedUserType === ROLE.TAILOR">
           <InputLabel for="commissionRate">
             {{ $t("common.inputs.commissionRate.label") }}
@@ -123,7 +128,12 @@ import { Edit, Scissors, Truck, User } from "lucide-vue-next";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import AddressFields from "./components/AddressFields.vue";
+import CoverageFields from "./components/CoverageFields.vue";
 import type { AddressFormValue } from "./components/address.types";
+import {
+  coveragesFromUser,
+  type CoverageFormValue,
+} from "./components/coverage.types";
 import { can } from "@/auth";
 import { rateOrNull } from "@/utils/rateOrNull";
 import { isValidSaudiPhone, normalizeSaudiPhone } from "@/utils/saudiPhone";
@@ -187,6 +197,8 @@ const newUser = ref<UpdateUserDTO>({
 const address = ref<AddressFormValue>(addressFromUser(props.user));
 const addressValid = ref(false);
 const showAddressValidation = ref(false);
+const coverages = ref<CoverageFormValue[]>(coveragesFromUser(props.user));
+const showCoverageValidation = ref(false);
 const newUserValidationErrors = ref({
   phone: "",
   firstName: "",
@@ -244,12 +256,17 @@ async function updateUser() {
         showAddressValidation.value = true;
         return;
       }
+      if (coverages.value.length === 0) {
+        showCoverageValidation.value = true;
+        return;
+      }
       const payload: UpdateUserDTO = {
         ...newUser.value,
         phone: normalizeSaudiPhone(newUser.value.phone),
         firstName: newUser.value.firstName.trim(),
         lastName: newUser.value.lastName.trim(),
         ...address.value,
+        coverages: coverages.value,
         // Drivers are paid per trip; an empty rate means the tailor uses the global one.
         commissionRate:
           props.selectedUserType !== ROLE.TAILOR
@@ -298,6 +315,8 @@ function closeModal() {
   address.value = addressFromUser(props.user);
   addressValid.value = false;
   showAddressValidation.value = false;
+  coverages.value = coveragesFromUser(props.user);
+  showCoverageValidation.value = false;
   isOpen.value = false;
 }
 </script>

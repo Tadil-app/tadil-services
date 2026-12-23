@@ -19,6 +19,7 @@ import {
   DeleteUserUseCase,
 } from '@tadil-users';
 import { RequirePermissions } from '../../auth/decorators/permissions.decorator';
+import { mapWorkerUser } from '../mapWorkerUser';
 
 @Controller('tailors')
 @ApiTags('Tailors')
@@ -62,7 +63,7 @@ export class TailorsController {
       this._dataReader.queries.user.count({ where }),
       this._dataReader.queries.user.findMany({
         where,
-        include: { addresses: true },
+        include: { addresses: true, coverages: true },
         orderBy: [{ sorting: 'asc' }, { firstName: 'asc' }],
         skip: (pageNumber - 1) * size,
         take: size,
@@ -70,33 +71,7 @@ export class TailorsController {
       this._dataReader.queries.user.count({ where: { role: ROLE.TAILOR } }),
     ]);
 
-    const data = users.map((user) => {
-      const { loginToken, loginRequestStatus, walletBalance, ...safeUser } = user;
-      return ({
-      ...safeUser,
-      email: user.email ?? undefined,
-      cityNameAr: user.addresses.length > 0 ? user.addresses[0].cityNameAr : undefined,
-      cityNameEn: user.addresses.length > 0 ? user.addresses[0].cityNameEn : undefined,
-      cityNameBn: user.addresses.length > 0 ? user.addresses[0].cityNameBn : undefined,
-      cityNameHi: user.addresses.length > 0 ? user.addresses[0].cityNameHi : undefined,
-      cityNameUr: user.addresses.length > 0 ? user.addresses[0].cityNameUr : undefined,
-      cityId: user.addresses.length > 0 ? user.addresses[0].cityId ?? undefined : undefined,
-      districtId: user.addresses.length > 0 ? user.addresses[0].districtId ?? undefined : undefined,
-      districtNameAr: user.addresses.length > 0 ? user.addresses[0].districtNameAr ?? undefined : undefined,
-      districtNameEn: user.addresses.length > 0 ? user.addresses[0].districtNameEn ?? undefined : undefined,
-      districtNameBn: user.addresses.length > 0 ? user.addresses[0].districtNameBn ?? undefined : undefined,
-      districtNameHi: user.addresses.length > 0 ? user.addresses[0].districtNameHi ?? undefined : undefined,
-      districtNameUr: user.addresses.length > 0 ? user.addresses[0].districtNameUr ?? undefined : undefined,
-      street: user.addresses.length > 0 ? user.addresses[0].street ?? undefined : undefined,
-      streetAr: user.addresses.length > 0 ? user.addresses[0].streetAr ?? undefined : undefined,
-      streetEn: user.addresses.length > 0 ? user.addresses[0].streetEn ?? undefined : undefined,
-      streetBn: user.addresses.length > 0 ? user.addresses[0].streetBn ?? undefined : undefined,
-      streetHi: user.addresses.length > 0 ? user.addresses[0].streetHi ?? undefined : undefined,
-      streetUr: user.addresses.length > 0 ? user.addresses[0].streetUr ?? undefined : undefined,
-      latitude: user.addresses.length > 0 ? user.addresses[0].latitude ?? undefined : undefined,
-      longitude: user.addresses.length > 0 ? user.addresses[0].longitude ?? undefined : undefined,
-      });
-    });
+    const data = users.map((user) => mapWorkerUser(user));
 
     return { data, total, page: pageNumber, pageSize: size, sortingMax };
   }
@@ -109,15 +84,12 @@ export class TailorsController {
   ): Promise<DisplayUserDTO | undefined> {
     const user = await this._dataReader.queries.user.findUnique({
       where: { phone },
+      include: { addresses: true, coverages: true },
     });
 
     if (!user) return undefined;
     if (user.role !== ROLE.TAILOR) return undefined;
-    const { loginToken, loginRequestStatus, walletBalance, ...safeUser } = user;
-    return {
-      ...safeUser,
-      email: user.email ?? undefined,
-    };
+    return mapWorkerUser(user);
   }
 
   @Post('/create')
@@ -137,15 +109,12 @@ export class TailorsController {
   ): Promise<DisplayUserDTO | undefined> {
     const user = await this._dataReader.queries.user.findUnique({
       where: { id },
+      include: { addresses: true, coverages: true },
     });
 
     if (!user) return undefined;
     if (user.role !== ROLE.TAILOR) return undefined;
-    const { loginToken, loginRequestStatus, walletBalance, ...safeUser } = user;
-    return {
-      ...safeUser,
-      email: user.email ?? undefined,
-    };
+    return mapWorkerUser(user);
   }
 
   @Put('/:id/update')

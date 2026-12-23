@@ -325,6 +325,20 @@ export interface User {
   role: "tailor" | "customer" | "courier";
   email?: string;
   addresses?: DisplayAddressDto[];
+  coverages?: Array<{
+    cityId?: number;
+    cityNameAr?: string;
+    cityNameEn?: string;
+    cityNameBn?: string;
+    cityNameHi?: string;
+    cityNameUr?: string;
+    districtId?: string | null;
+    districtNameAr?: string;
+    districtNameEn?: string;
+    districtNameBn?: string;
+    districtNameHi?: string;
+    districtNameUr?: string;
+  }>;
 }
 
 export interface AuthResponseDto {

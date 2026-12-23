@@ -1,4 +1,10 @@
-import { User, LoginRequestStatusType, Address } from './user.model';
+import {
+  User,
+  LoginRequestStatusType,
+  Address,
+  WorkerCoverage,
+  WorkerCoverageInput,
+} from './user.model';
 
 export interface UsersRepository {
   getUserById(id: string): Promise<User | undefined>;
@@ -30,4 +36,10 @@ export interface UsersRepository {
     cityId: number,
     districtId?: string | null
   ): Promise<boolean>;
+
+  getCoveragesByUserId(userId: string): Promise<WorkerCoverage[]>;
+  replaceCoverages(
+    userId: string,
+    coverages: WorkerCoverageInput[]
+  ): Promise<void>;
 }

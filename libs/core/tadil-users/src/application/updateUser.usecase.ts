@@ -2,9 +2,10 @@ import {
   InfrastructureException,
   InvalidCommandException,
 } from '@tadil-common';
-import { ROLE } from './user.model';
+import { ROLE, type WorkerCoverageInput } from './user.model';
 import { UsersRepository } from './users.repository';
 import { v4 as uuid } from 'uuid';
+import { coverageFromAddress, requireCoverages } from './coverage';
 
 export class UpdateUserUseCase {
   private readonly _usersRepository: UsersRepository;
@@ -84,6 +85,19 @@ export class UpdateUserUseCase {
       longitude: command.longitude,
     };
 
+    let coverages: WorkerCoverageInput[] | undefined;
+    if (requiresAddress) {
+      if (command.coverages && command.coverages.length > 0) {
+        coverages = requireCoverages(command.coverages);
+      } else {
+        const existing = await this._usersRepository.getCoveragesByUserId(user.id);
+        if (existing.length === 0) {
+          const fromAddress = coverageFromAddress(addressData);
+          coverages = requireCoverages(fromAddress ? [fromAddress] : []);
+        }
+      }
+    }
+
     try {
       await this._usersRepository.updateUser({
         id: user.id,
@@ -111,6 +125,9 @@ export class UpdateUserUseCase {
             ...addressData,
           });
         }
+      }
+      if (coverages) {
+        await this._usersRepository.replaceCoverages(user.id, coverages);
       }
     } catch (error) {
       if (error instanceof Error)
@@ -148,6 +165,7 @@ export class UpdateUserCommand {
   readonly streetUr?: string;
   readonly latitude?: number;
   readonly longitude?: number;
+  readonly coverages?: WorkerCoverageInput[];
 
   constructor(
     id: string,

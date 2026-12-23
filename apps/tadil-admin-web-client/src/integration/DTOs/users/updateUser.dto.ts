@@ -1,3 +1,5 @@
+import type { WorkerCoverageDTO } from "./workerCoverage.dto";
+
 export interface UpdateUserDTO {
   firstName: string;
   lastName: string;
@@ -26,4 +28,5 @@ export interface UpdateUserDTO {
   streetUr?: string;
   latitude?: number;
   longitude?: number;
+  coverages?: WorkerCoverageDTO[];
 }

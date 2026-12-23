@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsNumber, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsNumber, IsString, IsArray } from 'class-validator';
+import { WorkerCoverageDTO } from './workerCoverage.dto';
 
 export class UpdateUserDTO {
   @ApiProperty()
@@ -106,4 +107,10 @@ export class UpdateUserDTO {
   @IsOptional()
   @IsNumber()
   longitude?: number;
+
+  /** Districts / cities this tailor or courier serves. */
+  @ApiProperty({ required: false, type: WorkerCoverageDTO, isArray: true })
+  @IsOptional()
+  @IsArray()
+  coverages?: WorkerCoverageDTO[];
 }

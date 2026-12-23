@@ -22,6 +22,8 @@ describe('UpdateUserUseCase', () => {
       deleteUser: jest.fn(),
       anonymizeAccount: jest.fn(),
       getUserByPhone: jest.fn(),
+      getCoveragesByUserId: jest.fn(),
+      replaceCoverages: jest.fn(),
     };
     updateUserUseCase = new UpdateUserUseCase(usersRepository);
   });

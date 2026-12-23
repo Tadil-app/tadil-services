@@ -364,6 +364,32 @@ model District {
     @@map("districts")
 }
 
+/// Districts a tailor or courier serves. Separate from Address, which stays
+/// the worker's physical location (workshop / home + GPS).
+/// districtId null means the worker covers the whole city.
+model WorkerCoverage {
+    id        String  @id @default(uuid())
+    userId    String
+    user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+    // Loose ids (no FK), same as Address: catalog rows can be reseeded.
+    cityId         Int?
+    cityNameAr     String
+    cityNameEn     String
+    cityNameBn     String
+    cityNameHi     String
+    cityNameUr     String
+    districtId     String?
+    districtNameAr String?
+    districtNameEn String?
+    districtNameBn String?
+    districtNameHi String?
+    districtNameUr String?
+
+    @@index([userId])
+    @@index([cityId])
+    @@map("worker-coverages")
+}
+
 model Address {
     id        String  @id @default(uuid())
     // City and district are denormalized in both languages so any viewer can
@@ -419,6 +445,7 @@ model User {
     sorting        Int   @default(1)
 
     addresses Address[]
+    coverages WorkerCoverage[]
 
     orders Order[] @relation("customer-orders")
 

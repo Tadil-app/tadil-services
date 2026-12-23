@@ -1,4 +1,4 @@
-import { servesArea, type ServiceArea } from './area';
+import { servesArea, servesAnyArea, type ServiceArea } from './area';
 import { chatPushText, orderPushText } from './messages';
 import { ChatNotifier, planChatRecipientIds } from './chat.notifier';
 import { OrderNotifier, planOrderPush, type OrderSnapshot } from './order.notifier';
@@ -32,6 +32,13 @@ describe('servesArea', () => {
     ).toBe(true);
   });
 
+  it('matches when any coverage area serves the order', () => {
+    const olaya = area({ districtId: 'd1', districtNameEn: 'Olaya' });
+    const jeddah = area({ cityId: 2, cityNameEn: 'Jeddah', districtId: 'j1', districtNameEn: 'Al Hamra' });
+    expect(servesAnyArea([olaya, jeddah], olaya)).toBe(true);
+    expect(servesAnyArea([olaya, jeddah], jeddah)).toBe(true);
+    expect(servesAnyArea([olaya], jeddah)).toBe(false);
+  });
 });
 
 const snapshot = (over: Partial<OrderSnapshot> = {}): OrderSnapshot => ({
@@ -128,6 +135,7 @@ describe('OrderNotifier', () => {
     id,
     phone,
     addresses: address ? [address] : [],
+    coverages: [] as ServiceArea[],
     deviceTokens: tokens,
   });
 
@@ -218,6 +226,16 @@ describe('OrderNotifier', () => {
     expect(sender.sent).toHaveLength(2);
   });
 
+  it('notifies a tailor who covers the order district among several areas', async () => {
+    const multi = user('t7', area({ districtId: 'd2' }), [{ token: 'h', locale: 'en' }]);
+    multi.coverages = [
+      area({ districtId: 'd2', districtNameEn: 'Malaz' }),
+      area({ districtId: 'd1', districtNameEn: 'Olaya' }),
+    ];
+    const { notifier, sender } = setup(order(), [multi]);
+    expect(await notifier.dispatch('o1')).toBe(1);
+    expect(sender.sent[0].tokens).toEqual(['h']);
+  });
 
   it('forgets tokens FCM reports as dead', async () => {
     const { notifier, sender, deleted } = setup(order(), [user('t1', area(), [{ token: 'a', locale: 'ar' }])]);

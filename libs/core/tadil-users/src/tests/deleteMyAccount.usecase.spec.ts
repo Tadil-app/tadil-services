@@ -24,6 +24,8 @@ describe('DeleteMyAccountUseCase', () => {
       hasOpenOrdersForAddress: jest.fn(),
       isCityServiceable: jest.fn(),
       revokeSessions: jest.fn(),
+      getCoveragesByUserId: jest.fn(),
+      replaceCoverages: jest.fn(),
     };
     useCase = new DeleteMyAccountUseCase(usersRepository);
   });

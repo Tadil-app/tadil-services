@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { type RoleType } from '@tadil-users';
+import { WorkerCoverageDTO } from './workerCoverage.dto';
 
 export class DisplayUserDTO {
   @ApiProperty()
@@ -58,4 +59,6 @@ export class DisplayUserDTO {
   latitude?: number;
   @ApiProperty({ required: false })
   longitude?: number;
+  @ApiProperty({ required: false, type: WorkerCoverageDTO, isArray: true })
+  coverages?: WorkerCoverageDTO[];
 }

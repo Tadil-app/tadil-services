@@ -62,6 +62,66 @@
           </IonList>
         </IonCard>
 
+        <IonCard v-if="showCoverage" class="ion-padding">
+          <div class="flex items-center justify-between gap-2 mb-2 px-1">
+            <IonLabel class="font-bold">
+              {{ $t("profileSettings.profile.coverage") }}
+            </IonLabel>
+            <span
+              v-if="workerCoverages.length > 0"
+              class="text-xs text-muted-foreground shrink-0"
+            >
+              {{ $t("profileSettings.profile.coverageCount", { count: workerCoverages.length }) }}
+            </span>
+          </div>
+          <div
+            v-if="workerCoverages.length === 0"
+            class="text-center py-4 text-sm text-muted-foreground"
+          >
+            {{ $t("profileSettings.profile.noCoverage") }}
+          </div>
+          <template v-else>
+            <input
+              v-if="showCoverageSearch"
+              v-model="coverageQuery"
+              type="search"
+              class="coverage-search"
+              :placeholder="$t('profileSettings.profile.coverageSearch')"
+            />
+            <div
+              v-if="groupedCoverages.length === 0"
+              class="text-center py-4 text-sm text-muted-foreground"
+            >
+              {{ $t("profileSettings.profile.noCoverageMatch") }}
+            </div>
+            <div v-else class="coverage-list">
+              <section
+                v-for="group in groupedCoverages"
+                :key="group.key"
+                class="coverage-group"
+              >
+                <h3 class="coverage-city">{{ cityName(group.city) }}</h3>
+                <ul class="coverage-districts">
+                  <li
+                    v-for="(coverage, index) in group.items"
+                    :key="`${coverage.cityId}-${coverage.districtId}-${index}`"
+                    class="coverage-district"
+                  >
+                    <MapPin class="w-4 h-4 text-primary shrink-0" />
+                    <span>
+                      {{
+                        coverage.districtId
+                          ? districtName(coverage)
+                          : $t("profileSettings.profile.wholeCity")
+                      }}
+                    </span>
+                  </li>
+                </ul>
+              </section>
+            </div>
+          </template>
+        </IonCard>
+
         <IonCard class="ion-padding">
           <IonLabel class="font-bold">
             {{ $t("profileSettings.preferences.title") }}
@@ -178,6 +238,62 @@ const isReady = ref(false);
 // Only customers manage addresses in the app. Couriers/tailors get their
 // single address from an admin and can only view it here.
 const canAddAddress = computed(() => authStore.userRole === 'customer');
+const showCoverage = computed(
+  () => authStore.userRole === "tailor" || authStore.userRole === "courier",
+);
+const workerCoverages = computed(() => authStore.userInfo?.coverages ?? []);
+const coverageQuery = ref("");
+const showCoverageSearch = computed(() => workerCoverages.value.length > 8);
+
+type CoverageItem = NonNullable<typeof workerCoverages.value>[number];
+
+const groupedCoverages = computed(() => {
+  const groups = new Map<
+    string,
+    { key: string; city: CoverageItem; items: CoverageItem[] }
+  >();
+
+  for (const item of workerCoverages.value) {
+    const key =
+      item.cityId != null
+        ? `id:${item.cityId}`
+        : `name:${item.cityNameEn || item.cityNameAr || ""}`;
+    const group = groups.get(key) ?? { key, city: item, items: [] };
+    group.items.push(item);
+    groups.set(key, group);
+  }
+
+  const query = coverageQuery.value.trim().toLowerCase();
+  return [...groups.values()]
+    .map((group) => ({
+      ...group,
+      items: query
+        ? group.items.filter((item) => coverageMatches(item, query))
+        : group.items,
+    }))
+    .filter((group) => group.items.length > 0);
+});
+
+function coverageMatches(item: CoverageItem, query: string) {
+  const haystack = [
+    cityName({
+      cityNameAr: item.cityNameAr ?? "",
+      cityNameEn: item.cityNameEn ?? "",
+      cityNameBn: item.cityNameBn,
+      cityNameHi: item.cityNameHi,
+      cityNameUr: item.cityNameUr,
+    }),
+    item.districtId ? districtName(item) : t("profileSettings.profile.wholeCity"),
+    item.cityNameAr,
+    item.cityNameEn,
+    item.districtNameAr,
+    item.districtNameEn,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return haystack.includes(query);
+}
 
 function openWhatsApp() {
   void openExternalUrl(supportWhatsAppUrl());
@@ -234,10 +350,78 @@ async function openAddressModal(addressId?: string) {
 }
 
 onMounted(async () => {
-  if (!authStore.userInfo) {
-    await authStore.fetchProfile();
-  }
+  await authStore.fetchProfile();
   await authStore.fetchAddresses();
   isReady.value = true;
 });
 </script>
+
+<style scoped>
+.coverage-search {
+  width: 100%;
+  margin-bottom: 8px;
+  border: 1px solid rgba(80, 26, 46, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 253, 251, 0.9);
+  padding: 8px 12px;
+  font-size: 14px;
+  outline: none;
+}
+
+.coverage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: clamp(180px, 36vh, 320px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(80, 26, 46, 0.42) rgba(80, 26, 46, 0.08);
+  padding-inline-end: 4px;
+}
+
+.coverage-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.coverage-list::-webkit-scrollbar-track {
+  background: rgba(80, 26, 46, 0.08);
+  border-radius: 999px;
+}
+
+.coverage-list::-webkit-scrollbar-thumb {
+  background: rgba(80, 26, 46, 0.42);
+  border-radius: 999px;
+}
+
+.coverage-city {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.coverage-districts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coverage-district {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(80, 26, 46, 0.08);
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.coverage-district:last-child {
+  border-bottom: 0;
+}
+</style>

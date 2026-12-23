@@ -1,4 +1,5 @@
 import type { RoleType } from ".";
+import type { WorkerCoverageDTO } from "./workerCoverage.dto";
 
 export interface DisplayUserDTO {
   id: string;
@@ -29,4 +30,5 @@ export interface DisplayUserDTO {
   streetUr?: string;
   latitude?: number;
   longitude?: number;
+  coverages?: WorkerCoverageDTO[];
 }

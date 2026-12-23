@@ -4,7 +4,11 @@ import { AuthGuard } from '../auth/auth.guard';
 import { createWaybillLink, publicBaseUrl, WaybillLinkDTO } from '../common/waybill/waybill.link';
 import { buildWaybill } from '../common/waybill/waybill.builder';
 import { getOrderEarnings } from '../common/earnings';
-import { DataReader } from '@tadil-database';
+import {
+  DataReader,
+  loadWorkerAreas,
+  orderAddressFilterForAreas,
+} from '@tadil-database';
 import { CourierOrderDTO } from './dtos/courierOrder.dto';
 import { InformationType } from '../customer/dtos';
 import { ShippingLabelDTO } from './dtos/shippingLabel.dto';
@@ -311,51 +315,17 @@ export class CourierController {
   }
 
   /**
-   * Trips waiting for a driver in this driver's area that they haven't
-   * declined, or null when the driver has no address yet.
+   * Trips waiting for a driver in any of this driver's coverage areas that
+   * they haven't declined, or null when the driver has no coverage yet.
+   * Matching stays on the customer address; the trip still goes to the
+   * tailor's physical workshop address.
    */
   private async _openTripsFilter(courierId: string) {
-    // 1. Fetch courier's city and district
-    const courierAddress = await this._dataReader.queries.address.findFirst({
-      where: { userId: courierId },
-      select: {
-        cityId: true,
-        cityNameEn: true,
-        districtId: true,
-        districtNameEn: true,
-      },
-    });
-
-    if (!courierAddress) {
-      return null; // No address, no open trips
+    const areas = await loadWorkerAreas(this._dataReader.queries, courierId);
+    const courierAreaFilter = orderAddressFilterForAreas(areas);
+    if (!courierAreaFilter) {
+      return null; // No coverage, no open trips
     }
-
-    // Match orders in the same city by id when available, else by name.
-    const courierCityFilter =
-      courierAddress.cityId != null
-        ? { cityId: courierAddress.cityId }
-        : { cityNameEn: courierAddress.cityNameEn };
-
-    // District narrows the city only when BOTH sides have one: a courier with
-    // just a city serves the whole city, and an order with just a city is open
-    // to any same-city courier. When the courier and the order both have a
-    // district, they must match (by id, falling back to name).
-    const courierAreaFilter =
-      courierAddress.districtId != null || courierAddress.districtNameEn != null
-        ? {
-            AND: [
-              courierCityFilter,
-              {
-                OR: [
-                  { districtId: null, districtNameEn: null },
-                  courierAddress.districtId != null
-                    ? { districtId: courierAddress.districtId }
-                    : { districtNameEn: courierAddress.districtNameEn },
-                ],
-              },
-            ],
-          }
-        : courierCityFilter;
 
     return {
       pickup: {
