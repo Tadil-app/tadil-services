@@ -57,21 +57,24 @@
           v-if="isCityResultsOpen"
           class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border bg-background shadow-lg"
         >
-          <button
-            v-for="city in cityOptions"
-            :key="city.id"
-            type="button"
-            class="block w-full px-3 py-2 text-start text-sm hover:bg-muted"
-            @click="selectCity(city)"
-          >
-            {{ localizedName(city) }}
-          </button>
-          <div
-            v-if="!loadingCities && cityOptions.length === 0"
-            class="px-3 py-2 text-sm text-muted-foreground"
-          >
-            {{ $t("users.address.noCitiesFound") }}
-          </div>
+          <LocationsLoader v-if="loadingCities" />
+          <template v-else>
+            <button
+              v-for="city in cityOptions"
+              :key="city.id"
+              type="button"
+              class="block w-full px-3 py-2 text-start text-sm hover:bg-muted"
+              @click="selectCity(city)"
+            >
+              {{ localizedName(city) }}
+            </button>
+            <div
+              v-if="cityOptions.length === 0"
+              class="px-3 py-2 text-sm text-muted-foreground"
+            >
+              {{ $t("users.address.noCitiesFound") }}
+            </div>
+          </template>
         </div>
       </div>
     </div>
@@ -87,9 +90,7 @@
         {{ $t("users.coverage.wholeCity") }}
       </label>
       <div v-if="!draftWholeCity" class="max-h-40 space-y-1 overflow-auto">
-        <p v-if="loadingDistricts" class="text-sm text-muted-foreground">
-          {{ $t("users.address.loading") }}
-        </p>
+        <LocationsLoader v-if="loadingDistricts" />
         <p
           v-else-if="draftDistricts.length === 0"
           class="text-sm text-muted-foreground"
@@ -129,6 +130,7 @@ import { useLocalizedCityComposable } from "@/composables";
 import type { DisplayCityDTO, DisplayDistrictDTO } from "@/integration";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import LocationsLoader from "./LocationsLoader.vue";
 import type { CoverageFormValue } from "./coverage.types";
 
 const props = defineProps<{
@@ -163,7 +165,7 @@ const canAddDraft = computed(
     !!draftCity.value &&
     (draftWholeCity.value ||
       draftDistrictIds.value.size > 0 ||
-      draftDistricts.value.length === 0),
+      (!loadingDistricts.value && draftDistricts.value.length === 0)),
 );
 
 function localizedName(item: DisplayCityDTO | DisplayDistrictDTO) {
@@ -221,6 +223,8 @@ async function selectCity(city: DisplayCityDTO) {
   draftWholeCity.value = false;
   draftDistrictIds.value = new Set();
   const districts = await locations.fetchDistricts(city.id);
+  // Another city may have been picked (or the draft cancelled) meanwhile.
+  if (draftCity.value?.id !== city.id) return;
   if (!districts || districts.length === 0) {
     draftWholeCity.value = true;
   }

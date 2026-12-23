@@ -34,27 +34,24 @@
           v-if="isCityResultsOpen"
           class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border bg-background shadow-lg"
         >
-          <button
-            v-for="city in cityOptions"
-            :key="city.id"
-            type="button"
-            class="block w-full px-3 py-2 text-start text-sm hover:bg-muted"
-            @click="selectCity(city)"
-          >
-            {{ localizedName(city) }}
-          </button>
-          <div
-            v-if="!loadingCities && cityOptions.length === 0"
-            class="px-3 py-2 text-sm text-muted-foreground"
-          >
-            {{ $t("users.address.noCitiesFound") }}
-          </div>
-          <div
-            v-if="loadingCities"
-            class="px-3 py-2 text-sm text-muted-foreground"
-          >
-            {{ $t("users.address.loading") }}
-          </div>
+          <LocationsLoader v-if="loadingCities" />
+          <template v-else>
+            <button
+              v-for="city in cityOptions"
+              :key="city.id"
+              type="button"
+              class="block w-full px-3 py-2 text-start text-sm hover:bg-muted"
+              @click="selectCity(city)"
+            >
+              {{ localizedName(city) }}
+            </button>
+            <div
+              v-if="cityOptions.length === 0"
+              class="px-3 py-2 text-sm text-muted-foreground"
+            >
+              {{ $t("users.address.noCitiesFound") }}
+            </div>
+          </template>
         </div>
       </div>
     </div>
@@ -81,27 +78,24 @@
           v-if="isDistrictResultsOpen"
           class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border bg-background shadow-lg"
         >
-          <button
-            v-for="district in filteredDistricts"
-            :key="district.id"
-            type="button"
-            class="block w-full px-3 py-2 text-start text-sm hover:bg-muted"
-            @click="selectDistrict(district)"
-          >
-            {{ localizedName(district) }}
-          </button>
-          <div
-            v-if="!loadingDistricts && filteredDistricts.length === 0"
-            class="px-3 py-2 text-sm text-muted-foreground"
-          >
-            {{ $t("users.address.noDistrictsFound") }}
-          </div>
-          <div
-            v-if="loadingDistricts"
-            class="px-3 py-2 text-sm text-muted-foreground"
-          >
-            {{ $t("users.address.loading") }}
-          </div>
+          <LocationsLoader v-if="loadingDistricts" />
+          <template v-else>
+            <button
+              v-for="district in filteredDistricts"
+              :key="district.id"
+              type="button"
+              class="block w-full px-3 py-2 text-start text-sm hover:bg-muted"
+              @click="selectDistrict(district)"
+            >
+              {{ localizedName(district) }}
+            </button>
+            <div
+              v-if="filteredDistricts.length === 0"
+              class="px-3 py-2 text-sm text-muted-foreground"
+            >
+              {{ $t("users.address.noDistrictsFound") }}
+            </div>
+          </template>
         </div>
       </div>
     </div>
@@ -165,6 +159,7 @@ import type {
 } from "@/integration";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import LocationsLoader from "./LocationsLoader.vue";
 import MapPicker from "./MapPicker.vue";
 import type { AddressFormValue } from "./address.types";
 
