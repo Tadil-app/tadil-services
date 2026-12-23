@@ -3,24 +3,93 @@ import type { DbClient } from './dbClient';
 export const CITY_NOT_SERVICEABLE_MESSAGE =
   'Service is not available in this city yet';
 
+type RoleName = 'tailor' | 'courier';
+
 /**
- * Both a tailor and a courier cover the whole city (no district on their address).
+ * Coverage rows for a role in a city, plus addresses of workers who have
+ * no coverage rows yet (legacy single-area workers).
+ */
+async function coverageDistrictsForRole(
+  db: DbClient,
+  cityId: number,
+  role: RoleName
+): Promise<{ districtId: string | null }[]> {
+  const [coverages, coveredUserIds] = await Promise.all([
+    db.workerCoverage.findMany({
+      where: { cityId, user: { role } },
+      select: { districtId: true },
+    }),
+    db.workerCoverage.findMany({
+      where: { user: { role } },
+      select: { userId: true },
+      distinct: ['userId'],
+    }),
+  ]);
+
+  const covered = coveredUserIds.map((row) => row.userId);
+  const legacy = await db.address.findMany({
+    where: {
+      cityId,
+      user: {
+        role,
+        ...(covered.length > 0 ? { id: { notIn: covered } } : {}),
+      },
+    },
+    select: { districtId: true },
+  });
+
+  return [...coverages, ...legacy];
+}
+
+async function cityIdsForRole(db: DbClient, role: RoleName): Promise<Set<number>> {
+  const [coverageRows, coveredUserIds] = await Promise.all([
+    db.workerCoverage.findMany({
+      where: { cityId: { not: null }, user: { role } },
+      select: { cityId: true },
+      distinct: ['cityId'],
+    }),
+    db.workerCoverage.findMany({
+      where: { user: { role } },
+      select: { userId: true },
+      distinct: ['userId'],
+    }),
+  ]);
+
+  const covered = coveredUserIds.map((row) => row.userId);
+  const legacyRows = await db.address.findMany({
+    where: {
+      cityId: { not: null },
+      user: {
+        role,
+        ...(covered.length > 0 ? { id: { notIn: covered } } : {}),
+      },
+    },
+    select: { cityId: true },
+    distinct: ['cityId'],
+  });
+
+  const ids = new Set<number>();
+  for (const row of [...coverageRows, ...legacyRows]) {
+    if (row.cityId != null) ids.add(row.cityId);
+  }
+  return ids;
+}
+
+/**
+ * Both a tailor and a courier cover the whole city (no district on their coverage).
  */
 export async function hasCityWideCoverage(
   db: DbClient,
   cityId: number
 ): Promise<boolean> {
-  const [tailor, courier] = await Promise.all([
-    db.address.findFirst({
-      where: { cityId, districtId: null, user: { role: 'tailor' } },
-      select: { id: true },
-    }),
-    db.address.findFirst({
-      where: { cityId, districtId: null, user: { role: 'courier' } },
-      select: { id: true },
-    }),
+  const [tailorAreas, courierAreas] = await Promise.all([
+    coverageDistrictsForRole(db, cityId, 'tailor'),
+    coverageDistrictsForRole(db, cityId, 'courier'),
   ]);
-  return !!tailor && !!courier;
+  return (
+    tailorAreas.some((a) => a.districtId == null) &&
+    courierAreas.some((a) => a.districtId == null)
+  );
 }
 
 /**
@@ -32,14 +101,8 @@ export async function getServiceableDistrictIds(
   cityId: number
 ): Promise<Set<string>> {
   const [tailorAddrs, courierAddrs, cityDistricts] = await Promise.all([
-    db.address.findMany({
-      where: { cityId, user: { role: 'tailor' } },
-      select: { districtId: true },
-    }),
-    db.address.findMany({
-      where: { cityId, user: { role: 'courier' } },
-      select: { districtId: true },
-    }),
+    coverageDistrictsForRole(db, cityId, 'tailor'),
+    coverageDistrictsForRole(db, cityId, 'courier'),
     db.district.findMany({
       where: { cityId },
       select: { id: true },
@@ -90,19 +153,13 @@ export async function isCityServiceable(
   const districts = await getServiceableDistrictIds(db, cityId);
   if (districts.size > 0) return true;
 
-  const [hasTailor, hasCourier, districtCount] = await Promise.all([
-    db.address.findFirst({
-      where: { cityId, user: { role: 'tailor' } },
-      select: { id: true },
-    }),
-    db.address.findFirst({
-      where: { cityId, user: { role: 'courier' } },
-      select: { id: true },
-    }),
+  const [tailorAreas, courierAreas, districtCount] = await Promise.all([
+    coverageDistrictsForRole(db, cityId, 'tailor'),
+    coverageDistrictsForRole(db, cityId, 'courier'),
     db.district.count({ where: { cityId } }),
   ]);
 
-  return !!hasTailor && !!hasCourier && districtCount === 0;
+  return tailorAreas.length > 0 && courierAreas.length > 0 && districtCount === 0;
 }
 
 /**
@@ -111,34 +168,14 @@ export async function isCityServiceable(
 export async function getServiceableCityIds(
   db: DbClient
 ): Promise<Set<number>> {
-  const [tailorRows, courierRows] = await Promise.all([
-    db.address.findMany({
-      where: { cityId: { not: null }, user: { role: 'tailor' } },
-      select: { cityId: true },
-      distinct: ['cityId'],
-    }),
-    db.address.findMany({
-      where: { cityId: { not: null }, user: { role: 'courier' } },
-      select: { cityId: true },
-      distinct: ['cityId'],
-    }),
+  const [tailorCities, courierCities] = await Promise.all([
+    cityIdsForRole(db, 'tailor'),
+    cityIdsForRole(db, 'courier'),
   ]);
 
-  const courierCities = new Set<number>();
-  for (const row of courierRows) {
-    if (row.cityId != null) courierCities.add(row.cityId);
-  }
-
-  const candidates = new Set<number>();
-  for (const row of tailorRows) {
-    if (row.cityId != null && courierCities.has(row.cityId)) {
-      candidates.add(row.cityId);
-    }
-  }
-
   const both = new Set<number>();
-  for (const cityId of candidates) {
-    if (await isCityServiceable(db, cityId)) {
+  for (const cityId of tailorCities) {
+    if (courierCities.has(cityId) && (await isCityServiceable(db, cityId))) {
       both.add(cityId);
     }
   }

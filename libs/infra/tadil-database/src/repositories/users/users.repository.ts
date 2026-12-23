@@ -3,6 +3,8 @@ import {
   UsersRepository,
   LoginRequestStatusType,
   Address,
+  WorkerCoverage,
+  WorkerCoverageInput,
   deletedAccountPhone,
 } from '@tadil-users';
 import { isServiceArea } from '../../cityCoverage';
@@ -32,6 +34,42 @@ type AddressRow = {
   longitude: number | null;
   userId: string;
 };
+
+type CoverageRow = {
+  id: string;
+  userId: string;
+  cityId: number | null;
+  cityNameAr: string;
+  cityNameEn: string;
+  cityNameBn: string;
+  cityNameHi: string;
+  cityNameUr: string;
+  districtId: string | null;
+  districtNameAr: string | null;
+  districtNameEn: string | null;
+  districtNameBn: string | null;
+  districtNameHi: string | null;
+  districtNameUr: string | null;
+};
+
+function toCoverage(c: CoverageRow): WorkerCoverage {
+  return {
+    id: c.id,
+    userId: c.userId,
+    cityId: c.cityId ?? undefined,
+    cityNameAr: c.cityNameAr,
+    cityNameEn: c.cityNameEn,
+    cityNameBn: c.cityNameBn,
+    cityNameHi: c.cityNameHi,
+    cityNameUr: c.cityNameUr,
+    districtId: c.districtId ?? undefined,
+    districtNameAr: c.districtNameAr ?? undefined,
+    districtNameEn: c.districtNameEn ?? undefined,
+    districtNameBn: c.districtNameBn ?? undefined,
+    districtNameHi: c.districtNameHi ?? undefined,
+    districtNameUr: c.districtNameUr ?? undefined,
+  };
+}
 
 function toAddress(a: AddressRow): Address {
   return {
@@ -66,7 +104,7 @@ export class PrismaUsersRepository implements UsersRepository {
   async getUserById(id: string): Promise<User | undefined> {
     const user = await this._db.user.findUnique({
       where: { id },
-      include: { addresses: true },
+      include: { addresses: true, coverages: true },
     });
 
     if (!user) return undefined;
@@ -76,13 +114,14 @@ export class PrismaUsersRepository implements UsersRepository {
       loginRequestStatus: (user.loginRequestStatus as LoginRequestStatusType) ?? undefined,
       loginToken: user.loginToken ?? undefined,
       addresses: user.addresses.map(toAddress),
+      coverages: user.coverages.map(toCoverage),
     };
   }
 
   async getUserByPhone(phone: string): Promise<User | undefined> {
     const user = await this._db.user.findUnique({
       where: { phone },
-      include: { addresses: true },
+      include: { addresses: true, coverages: true },
     });
     if (!user) return undefined;
     return {
@@ -91,6 +130,7 @@ export class PrismaUsersRepository implements UsersRepository {
       loginRequestStatus: (user.loginRequestStatus as LoginRequestStatusType) ?? undefined,
       loginToken: user.loginToken ?? undefined,
       addresses: user.addresses.map(toAddress),
+      coverages: user.coverages.map(toCoverage),
     };
   }
 
@@ -99,7 +139,7 @@ export class PrismaUsersRepository implements UsersRepository {
   ): Promise<User[]> {
     const users = await this._db.user.findMany({
       where: { loginRequestStatus: status },
-      include: { addresses: true },
+      include: { addresses: true, coverages: true },
     });
     return users.map((user) => ({
       ...user,
@@ -107,6 +147,7 @@ export class PrismaUsersRepository implements UsersRepository {
       loginRequestStatus: (user.loginRequestStatus as LoginRequestStatusType) ?? undefined,
       loginToken: user.loginToken ?? undefined,
       addresses: user.addresses.map(toAddress),
+      coverages: user.coverages.map(toCoverage),
     }));
   }
 
@@ -284,5 +325,40 @@ export class PrismaUsersRepository implements UsersRepository {
     districtId?: string | null
   ): Promise<boolean> {
     return isServiceArea(this._db, cityId, districtId);
+  }
+
+  async getCoveragesByUserId(userId: string): Promise<WorkerCoverage[]> {
+    const rows = await this._db.workerCoverage.findMany({
+      where: { userId },
+    });
+    return rows.map(toCoverage);
+  }
+
+  async replaceCoverages(
+    userId: string,
+    coverages: WorkerCoverageInput[]
+  ): Promise<void> {
+    await this._db.$transaction(async (tx) => {
+      await tx.workerCoverage.deleteMany({ where: { userId } });
+      if (coverages.length === 0) return;
+      await tx.workerCoverage.createMany({
+        data: coverages.map((c) => ({
+          id: crypto.randomUUID(),
+          userId,
+          cityId: c.cityId ?? null,
+          cityNameAr: c.cityNameAr ?? c.cityNameEn ?? '',
+          cityNameEn: c.cityNameEn ?? c.cityNameAr ?? '',
+          cityNameBn: c.cityNameBn ?? c.cityNameEn ?? c.cityNameAr ?? '',
+          cityNameHi: c.cityNameHi ?? c.cityNameEn ?? c.cityNameAr ?? '',
+          cityNameUr: c.cityNameUr ?? c.cityNameAr ?? c.cityNameEn ?? '',
+          districtId: c.districtId ?? null,
+          districtNameAr: c.districtNameAr ?? null,
+          districtNameEn: c.districtNameEn ?? null,
+          districtNameBn: c.districtNameBn ?? null,
+          districtNameHi: c.districtNameHi ?? null,
+          districtNameUr: c.districtNameUr ?? null,
+        })),
+      });
+    });
   }
 }

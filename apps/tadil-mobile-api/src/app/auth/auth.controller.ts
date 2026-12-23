@@ -62,15 +62,7 @@ export class AuthController {
     if (!user) {
       throw new UnauthorizedException('User not found');
     }
-    return {
-      id: user.id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      phone: user.phone,
-      role: user.role,
-      email: user.email ?? undefined,
-      addresses: user.addresses,
-    };
+    return profilePayload(user);
   }
 
   @Delete('/me')
@@ -112,14 +104,8 @@ export class AuthController {
 
     await this._usersRepository.updateUser(updatedUser);
 
-    return {
-      id: updatedUser.id,
-      firstName: updatedUser.firstName,
-      lastName: updatedUser.lastName,
-      phone: updatedUser.phone,
-      role: updatedUser.role,
-      email: updatedUser.email ?? undefined,
-    };
+    const refreshed = await this._usersRepository.getUserById(req.user.sub);
+    return profilePayload(refreshed ?? updatedUser);
   }
 
   @Get('/me/addresses')
@@ -234,14 +220,7 @@ export class AuthController {
       status: result.status,
       token: result.token,
       message: result.message,
-      user: result.user ? {
-        id: result.user.id,
-        firstName: result.user.firstName,
-        lastName: result.user.lastName,
-        phone: result.user.phone,
-        role: result.user.role,
-        email: result.user.email ?? undefined,
-      } : undefined,
+      user: result.user ? profilePayload(result.user) : undefined,
     };
   }
 
@@ -257,14 +236,79 @@ export class AuthController {
     return {
       status: 'authenticated',
       token: result.token,
-      user: {
-        id: result.user.id,
-        firstName: result.user.firstName,
-        lastName: result.user.lastName,
-        phone: result.user.phone,
-        role: result.user.role,
-        email: result.user.email ?? undefined,
-      },
+      user: profilePayload(result.user),
     };
   }
+}
+
+function profilePayload(user: {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  role: string;
+  email?: string;
+  addresses?: Array<{
+    cityId?: number | null;
+    cityNameAr: string;
+    cityNameEn: string;
+    cityNameBn: string;
+    cityNameHi: string;
+    cityNameUr: string;
+    districtId?: string | null;
+    districtNameAr?: string;
+    districtNameEn?: string;
+    districtNameBn?: string;
+    districtNameHi?: string;
+    districtNameUr?: string;
+  }>;
+  coverages?: Array<{
+    cityId?: number | null;
+    cityNameAr: string;
+    cityNameEn: string;
+    cityNameBn: string;
+    cityNameHi: string;
+    cityNameUr: string;
+    districtId?: string | null;
+    districtNameAr?: string;
+    districtNameEn?: string;
+    districtNameBn?: string;
+    districtNameHi?: string;
+    districtNameUr?: string;
+  }>;
+}) {
+  const stored = user.coverages ?? [];
+  const address = user.addresses?.[0];
+  const coverages =
+    stored.length > 0
+      ? stored
+      : (user.role === 'tailor' || user.role === 'courier') && address
+        ? [
+            {
+              cityId: address.cityId,
+              cityNameAr: address.cityNameAr,
+              cityNameEn: address.cityNameEn,
+              cityNameBn: address.cityNameBn,
+              cityNameHi: address.cityNameHi,
+              cityNameUr: address.cityNameUr,
+              districtId: address.districtId ?? null,
+              districtNameAr: address.districtNameAr,
+              districtNameEn: address.districtNameEn,
+              districtNameBn: address.districtNameBn,
+              districtNameHi: address.districtNameHi,
+              districtNameUr: address.districtNameUr,
+            },
+          ]
+        : [];
+
+  return {
+    id: user.id,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    phone: user.phone,
+    role: user.role,
+    email: user.email ?? undefined,
+    addresses: user.addresses,
+    coverages,
+  };
 }

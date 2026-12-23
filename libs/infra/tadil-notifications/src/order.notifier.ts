@@ -1,6 +1,6 @@
 import { DbClient } from '@tadil-database';
 import { isDeletedAccountPhone } from '@tadil-users';
-import { servesArea, type ServiceArea } from './area';
+import { servesAnyArea, type ServiceArea } from './area';
 import { orderPushText, type OrderPushEvent } from './messages';
 import type { PushSender } from './push.sender';
 
@@ -187,7 +187,10 @@ export class OrderNotifier {
       select: {
         id: true,
         phone: true,
-        // The order lists use the user's first address as their area.
+        coverages: {
+          select: { cityId: true, cityNameEn: true, districtId: true, districtNameEn: true },
+        },
+        // Legacy fallback: workers without coverage rows still use their first address.
         addresses: {
           take: 1,
           select: { cityId: true, cityNameEn: true, districtId: true, districtNameEn: true },
@@ -197,7 +200,10 @@ export class OrderNotifier {
     });
     return users
       .filter((user) => !isDeletedAccountPhone(user.phone))
-      .filter((user) => user.addresses[0] && servesArea(user.addresses[0], area))
+      .filter((user) => {
+        const areas = user.coverages.length > 0 ? user.coverages : user.addresses;
+        return areas.length > 0 && servesAnyArea(areas, area);
+      })
       .map((user) => ({ userId: user.id, tokens: user.deviceTokens }));
   }
 

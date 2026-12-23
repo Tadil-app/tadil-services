@@ -137,6 +137,32 @@
           </div>
         </dl>
       </section>
+
+      <section
+        v-if="role !== ROLE.CUSTOMER"
+        class="space-y-3"
+      >
+        <h2 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {{ $t("users.coverage.title") }}
+        </h2>
+        <p
+          v-if="coverageItems.length === 0"
+          class="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground"
+        >
+          {{ $t("users.coverage.empty") }}
+        </p>
+        <ul v-else class="space-y-2">
+          <li
+            v-for="(item, index) in coverageItems"
+            :key="`${item.cityId}-${item.districtId}-${index}`"
+            class="rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm font-medium"
+          >
+            {{ cityLabel(item) }}
+            ·
+            {{ item.districtId ? districtLabel(item) : $t("users.coverage.wholeCity") }}
+          </li>
+        </ul>
+      </section>
     </div>
   </Modal>
 </template>
@@ -182,6 +208,8 @@ const display = (value?: string | number | null) => {
 const hasCoordinates = computed(
   () => props.user.latitude != null && props.user.longitude != null,
 );
+
+const coverageItems = computed(() => props.user.coverages ?? []);
 
 const hasAddress = computed(
   () =>

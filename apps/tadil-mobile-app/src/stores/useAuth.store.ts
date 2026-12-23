@@ -175,8 +175,8 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   async function updateProfile(dto: UpdateProfileDto) {
-    const { data } = await apiClient.authControllerUpdateProfile(dto);
-    userInfo.value = data;
+    await apiClient.authControllerUpdateProfile(dto);
+    await fetchProfile();
   }
 
   async function fetchAddresses() {
@@ -234,6 +234,8 @@ export const useAuthStore = defineStore("auth", () => {
       await Preferences.set({ key: "userRole", value: user.role });
     });
 
+    if (gen !== sessionGen) return;
+    await fetchProfile();
     if (gen !== sessionGen) return;
     await fetchAddresses();
     if (gen !== sessionGen) return;

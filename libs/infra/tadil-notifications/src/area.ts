@@ -32,3 +32,11 @@ export function servesArea(worker: ServiceArea, order: ServiceArea): boolean {
     ? order.districtId === worker.districtId
     : order.districtNameEn === worker.districtNameEn;
 }
+
+/** True when any of the worker's coverage areas serves the order. */
+export function servesAnyArea(
+  areas: ServiceArea[],
+  order: ServiceArea
+): boolean {
+  return areas.some((area) => servesArea(area, order));
+}

@@ -49,6 +49,39 @@ export interface Address {
   userId: string;
 }
 
+/** One city, optionally narrowed to a district. districtId null = whole city. */
+export interface WorkerCoverage {
+  id: string;
+  userId: string;
+  cityId?: number | null;
+  cityNameAr: string;
+  cityNameEn: string;
+  cityNameBn: string;
+  cityNameHi: string;
+  cityNameUr: string;
+  districtId?: string | null;
+  districtNameAr?: string;
+  districtNameEn?: string;
+  districtNameBn?: string;
+  districtNameHi?: string;
+  districtNameUr?: string;
+}
+
+export type WorkerCoverageInput = {
+  cityId?: number | null;
+  cityNameAr?: string;
+  cityNameEn?: string;
+  cityNameBn?: string;
+  cityNameHi?: string;
+  cityNameUr?: string;
+  districtId?: string | null;
+  districtNameAr?: string;
+  districtNameEn?: string;
+  districtNameBn?: string;
+  districtNameHi?: string;
+  districtNameUr?: string;
+};
+
 export interface User {
   id: string;
   firstName: string;
@@ -60,6 +93,7 @@ export interface User {
   loginRequestStatus?: LoginRequestStatusType | null;
   loginToken?: string | null;
   addresses?: Address[];
+  coverages?: WorkerCoverage[];
 
   walletBalance?: number;
   /** Tailor's own rate in %; null uses the global rate. */

@@ -24,6 +24,8 @@ describe('CreateUserUseCase', () => {
       deleteUser: jest.fn(),
       anonymizeAccount: jest.fn(),
       getUserByPhone: jest.fn(),
+      getCoveragesByUserId: jest.fn(),
+      replaceCoverages: jest.fn(),
     };
     createUserUseCase = new CreateUserUseCase(usersRepository);
   });

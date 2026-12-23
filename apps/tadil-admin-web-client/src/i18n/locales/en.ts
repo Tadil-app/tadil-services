@@ -580,6 +580,17 @@ export const en = {
       locationRequired: "Location is required",
       loading: "Loading…",
     },
+    coverage: {
+      title: "Service coverage",
+      hint: "Districts this worker serves. They can be in different cities. The address above stays the physical location.",
+      empty: "No coverage areas yet.",
+      required: "Add at least one coverage area.",
+      addCity: "Add a city",
+      wholeCity: "Whole city",
+      noDistrictsWholeCity: "This city has no districts, so the whole city will be covered.",
+      add: "Add coverage",
+      remove: "Remove",
+    },
     roles: {
       tailor: "Tailor",
       customer: "Customer",

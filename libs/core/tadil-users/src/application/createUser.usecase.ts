@@ -2,9 +2,10 @@ import {
   InfrastructureException,
   InvalidCommandException,
 } from '@tadil-common';
-import { RoleType, ROLE } from './user.model';
+import { RoleType, ROLE, type WorkerCoverageInput } from './user.model';
 import { UsersRepository } from './users.repository';
 import { v4 as uuid } from 'uuid';
+import { coverageFromAddress, requireCoverages } from './coverage';
 
 export class CreateUserUseCase {
   private readonly _usersRepository: UsersRepository;
@@ -72,6 +73,16 @@ export class CreateUserUseCase {
       longitude: command.longitude,
     };
 
+    const coverages = requiresAddress
+      ? requireCoverages(
+          command.coverages && command.coverages.length > 0
+            ? command.coverages
+            : [coverageFromAddress(addressData)].filter(
+                (c): c is WorkerCoverageInput => c != null
+              )
+        )
+      : [];
+
     const userByPhone = await this._usersRepository.getUserByPhone(
       command.phone
     );
@@ -107,6 +118,9 @@ export class CreateUserUseCase {
              });
           }
         }
+        if (requiresAddress) {
+          await this._usersRepository.replaceCoverages(userByPhone.id, coverages);
+        }
         return;
       }
 
@@ -127,6 +141,9 @@ export class CreateUserUseCase {
           userId: newUserId,
           ...addressData,
         });
+      }
+      if (requiresAddress) {
+        await this._usersRepository.replaceCoverages(newUserId, coverages);
       }
     } catch (error) {
       if (error instanceof Error)
@@ -164,6 +181,7 @@ export class CreateUserCommand {
   readonly streetUr?: string;
   readonly latitude?: number;
   readonly longitude?: number;
+  readonly coverages?: WorkerCoverageInput[];
 
   constructor(
     firstName: string,

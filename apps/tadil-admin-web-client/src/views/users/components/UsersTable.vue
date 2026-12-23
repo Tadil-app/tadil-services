@@ -83,7 +83,7 @@
             {{ user.email ?? "--" }}
           </td>
           <td class="ps-2 text-center truncate">
-            {{ cityLabel(user) || "--" }}
+            {{ coverageSummary(user) }}
           </td>
           <td>
             <div class="flex flex-wrap gap-2 justify-center px-1 py-1">
@@ -135,6 +135,17 @@ import { can } from "@/auth";
 const { t } = useI18n();
 const { openToast } = useToast();
 const { cityLabel } = useLocalizedCityComposable();
+
+function coverageSummary(user: DisplayUserDTO) {
+  const coverages = user.coverages ?? [];
+  if (coverages.length === 0) return cityLabel(user) || "--";
+  const cities = [
+    ...new Set(coverages.map((item) => cityLabel(item)).filter(Boolean)),
+  ];
+  if (cities.length === 0) return cityLabel(user) || "--";
+  if (coverages.length === 1) return cities[0];
+  return `${cities.join(", ")} (${coverages.length})`;
+}
 
 const props = defineProps<{
   users: DisplayUserDTO[];
