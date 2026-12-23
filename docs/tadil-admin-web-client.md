@@ -8,6 +8,7 @@
 - Managing user roles (customers, tailors, couriers).
 - Approving or rejecting tailor/courier login requests.
 - Viewing platform-wide metrics and orders.
+- Reviewing request notifications sent to tailors and couriers, grouped by order, with search filters.
 
 ## Tech Stack
 - Vue 3 (Composition API)

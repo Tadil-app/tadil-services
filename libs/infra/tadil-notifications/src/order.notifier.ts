@@ -53,6 +53,16 @@ interface Recipient {
   tokens: { token: string; locale: string }[];
 }
 
+const REQUEST_EVENTS: ReadonlySet<OrderPushEvent> = new Set([
+  'tailor.orderAvailable',
+  'courier.pickupAvailable',
+  'courier.returnAvailable',
+]);
+
+function requestRole(event: OrderPushEvent): 'tailor' | 'courier' {
+  return event === 'tailor.orderAvailable' ? 'tailor' : 'courier';
+}
+
 export class OrderNotifier {
   constructor(
     private readonly _db: DbClient,
@@ -115,9 +125,45 @@ export class OrderNotifier {
         'userId' in target
           ? await this._recipientsById([target.userId])
           : await this._recipientsInArea(target.role, order.address, [...target.exclude, ...(actorId ? [actorId] : [])]);
-      targeted += await this._send(target.event, order.reference, orderId, recipients);
+      if (REQUEST_EVENTS.has(target.event)) {
+        await this._recordRequestWave(orderId, latest.id, target.event, recipients);
+      }
+      targeted += await this._send(
+        target.event,
+        order.reference,
+        orderId,
+        recipients.filter((recipient) => recipient.tokens.length > 0)
+      );
     }
     return targeted;
+  }
+
+  /** Stores the pool for this request so staff can later see who was asked. */
+  private async _recordRequestWave(
+    orderId: string,
+    historyId: string,
+    event: OrderPushEvent,
+    recipients: Recipient[]
+  ): Promise<void> {
+    try {
+      await this._db.orderRequestWave.create({
+        data: {
+          orderId,
+          historyId,
+          event,
+          role: requestRole(event),
+          recipients: {
+            create: recipients.map((recipient) => ({
+              userId: recipient.userId,
+              deviceCount: recipient.tokens.length,
+              pushSent: recipient.tokens.length > 0,
+            })),
+          },
+        },
+      });
+    } catch (error) {
+      console.error(`[push] Failed to record request wave ${event} for order ${orderId}`, error);
+    }
   }
 
   private async _recipientsById(userIds: string[]): Promise<Recipient[]> {
@@ -137,7 +183,7 @@ export class OrderNotifier {
   ): Promise<Recipient[]> {
     if (!area) return [];
     const users = await this._db.user.findMany({
-      where: { role, id: { notIn: exclude }, deviceTokens: { some: {} } },
+      where: { role, id: { notIn: exclude } },
       select: {
         id: true,
         phone: true,

@@ -4,10 +4,13 @@ import { orderMoneyBreakdown } from '@tadil-common';
 import { DataReader, getPlatformSettings } from '@tadil-database';
 import { AssignTailorManuallyUseCase } from '@tadil-orders';
 import { PaginatedOrdersDto } from './dtos/paginatedOrders.dto';
+import { PaginatedOrderRequestNotificationsDto } from './dtos/orderRequestNotifications.dto';
 import { DisplayOrderDetailsDto, DisplayExtraSnapshotDTO } from './dtos/displayOrderDetails.dto';
+import { listOrderRequestNotifications } from './order-request-notifications.query';
 import { environment } from '../../environments/environment';
 import { ChatMessage } from '@tadil-chat';
 import { RequirePermissions } from '../auth/decorators/permissions.decorator';
+import { AuthenticatedRoute } from '../auth/decorators/authenticated.decorator';
 import { OrderNotifier } from '@tadil-notifications';
 
 @Controller('orders')
@@ -120,6 +123,52 @@ export class OrdersController {
     }));
 
     return { data, total, page: pageNumber, pageSize: size };
+  }
+
+  @Get('/request-notifications')
+  @AuthenticatedRoute()
+  @ApiOperation({ summary: 'List order requests sent to tailors and couriers, grouped by order' })
+  @ApiOkResponse({ type: PaginatedOrderRequestNotificationsDto })
+  @ApiQuery({ name: 'search', required: false, description: 'Order reference or customer name' })
+  @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'role', required: false, description: 'tailor or courier' })
+  @ApiQuery({ name: 'event', required: false, description: 'tailor.orderAvailable, courier.pickupAvailable, or courier.returnAvailable' })
+  @ApiQuery({ name: 'userId', required: false })
+  @ApiQuery({ name: 'tailorId', required: false })
+  @ApiQuery({ name: 'courierId', required: false })
+  @ApiQuery({ name: 'reaction', required: false, description: 'accepted, refused, or no_reaction' })
+  @ApiQuery({ name: 'dateFrom', required: false, description: 'ISO date, inclusive lower bound' })
+  @ApiQuery({ name: 'dateTo', required: false, description: 'ISO date, inclusive upper bound' })
+  @ApiQuery({ name: 'page', required: false, description: '1-based page number' })
+  @ApiQuery({ name: 'pageSize', required: false })
+  async getOrderRequestNotifications(
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+    @Query('role') role?: string,
+    @Query('event') event?: string,
+    @Query('userId') userId?: string,
+    @Query('tailorId') tailorId?: string,
+    @Query('courierId') courierId?: string,
+    @Query('reaction') reaction?: string,
+    @Query('dateFrom') dateFrom?: string,
+    @Query('dateTo') dateTo?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string
+  ): Promise<PaginatedOrderRequestNotificationsDto> {
+    return listOrderRequestNotifications(this._dataReader, {
+      search,
+      status,
+      role,
+      event,
+      userId,
+      tailorId,
+      courierId,
+      reaction,
+      dateFrom,
+      dateTo,
+      page,
+      pageSize,
+    });
   }
 
   @Get('/:id')

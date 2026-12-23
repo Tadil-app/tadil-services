@@ -8,6 +8,7 @@
 - Managing models, sections, alterations, extras, and informations.
 - Handling login request approvals and rejections for tailors and couriers.
 - Monitoring all orders with status, tailor, and courier filtering.
+- Reviewing, per order, which tailors and couriers were asked and whether they accepted, refused, or did not react.
 - Managing manual tailor assignments for pending orders.
 - Fulfilling and rejecting payout requests from service providers.
 - Providing data to the admin web client for overall platform management.

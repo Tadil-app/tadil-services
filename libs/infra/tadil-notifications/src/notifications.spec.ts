@@ -2,6 +2,7 @@ import { servesArea, type ServiceArea } from './area';
 import { chatPushText, orderPushText } from './messages';
 import { ChatNotifier, planChatRecipientIds } from './chat.notifier';
 import { OrderNotifier, planOrderPush, type OrderSnapshot } from './order.notifier';
+import { reactionFor, recipientsForWave } from './request-reactions';
 import type { PushMessage, PushSender } from './push.sender';
 
 const area = (over: Partial<ServiceArea> = {}): ServiceArea => ({
@@ -30,6 +31,7 @@ describe('servesArea', () => {
       servesArea(area({ districtNameEn: 'Olaya' }), area({ districtId: 'x', districtNameEn: 'Olaya' }))
     ).toBe(true);
   });
+
 });
 
 const snapshot = (over: Partial<OrderSnapshot> = {}): OrderSnapshot => ({
@@ -132,6 +134,7 @@ describe('OrderNotifier', () => {
   function setup(order: Record<string, unknown>, users: ReturnType<typeof user>[]) {
     const claimed = new Set<string>();
     const deleted: string[] = [];
+    const waves: unknown[] = [];
     const db = {
       order: { findUnique: jest.fn(async () => order) },
       pushDispatch: {
@@ -155,10 +158,16 @@ describe('OrderNotifier', () => {
           deleted.push(...where.token.in);
         }),
       },
+      orderRequestWave: {
+        create: jest.fn(async ({ data }: { data: unknown }) => {
+          waves.push(data);
+          return data;
+        }),
+      },
     };
     const sender = new FakeSender();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return { notifier: new OrderNotifier(db as any, sender), sender, deleted };
+    return { notifier: new OrderNotifier(db as any, sender), sender, deleted, waves };
   }
 
   const order = (over: Record<string, unknown> = {}) => ({
@@ -174,7 +183,7 @@ describe('OrderNotifier', () => {
   });
 
   it('sends once per status change, in each phone language, to the right area only', async () => {
-    const { notifier, sender } = setup(order({ rejectedTailors: [{ id: 't4' }] }), [
+    const { notifier, sender, waves } = setup(order({ rejectedTailors: [{ id: 't4' }] }), [
       user('t1', area(), [{ token: 'a', locale: 'ar' }]),
       user('t2', area({ districtId: 'd1' }), [{ token: 'b', locale: 'en' }, { token: 'c', locale: 'ar' }]),
       user('t3', area({ districtId: 'd2' }), [{ token: 'd', locale: 'ar' }]), // other district
@@ -189,11 +198,26 @@ describe('OrderNotifier', () => {
       [['b'], 'New order available'],
     ]);
     expect(sender.sent[0].data).toEqual({ type: 'tailor.orderAvailable', orderId: 'o1', reference: 'TAD-100' });
+    expect(waves).toEqual([
+      {
+        orderId: 'o1',
+        historyId: 'h1',
+        event: 'tailor.orderAvailable',
+        role: 'tailor',
+        recipients: {
+          create: [
+            { userId: 't1', deviceCount: 1, pushSent: true },
+            { userId: 't2', deviceCount: 2, pushSent: true },
+          ],
+        },
+      },
+    ]);
 
     // A retried payment confirmation sees the same history row: no repeat.
     expect(await notifier.dispatch('o1')).toBe(0);
     expect(sender.sent).toHaveLength(2);
   });
+
 
   it('forgets tokens FCM reports as dead', async () => {
     const { notifier, sender, deleted } = setup(order(), [user('t1', area(), [{ token: 'a', locale: 'ar' }])]);
@@ -208,6 +232,29 @@ describe('OrderNotifier', () => {
     ]);
     expect(await notifier.dispatch('o1')).toBe(0);
     expect(sender.sent).toHaveLength(0);
+  });
+
+  it('records a tailor who covers the area even without a phone token', async () => {
+    const { notifier, sender, waves } = setup(order(), [
+      user('t1', area(), [{ token: 'a', locale: 'ar' }]),
+      user('t8', area(), []),
+    ]);
+    expect(await notifier.dispatch('o1')).toBe(1);
+    expect(sender.sent[0].tokens).toEqual(['a']);
+    expect(waves).toEqual([
+      {
+        orderId: 'o1',
+        historyId: 'h1',
+        event: 'tailor.orderAvailable',
+        role: 'tailor',
+        recipients: {
+          create: [
+            { userId: 't1', deviceCount: 1, pushSent: true },
+            { userId: 't8', deviceCount: 0, pushSent: false },
+          ],
+        },
+      },
+    ]);
   });
 
   it('never throws from the fire-and-forget entry point', async () => {
@@ -326,5 +373,55 @@ describe('ChatNotifier', () => {
     ).toBe(0);
     expect(db.user.findMany).not.toHaveBeenCalled();
     expect(sender.sent).toHaveLength(0);
+  });
+});
+
+describe('request reactions', () => {
+  const order = {
+    assignedTailorId: 't1',
+    assignedCourierId: null,
+    assignedReturnCourierId: null,
+    rejectedTailorIds: ['t2'],
+    rejectedCourierIds: [],
+    rejectedReturnCourierIds: [],
+  };
+
+  it('marks accept, refuse, and silence on a tailor request', () => {
+    expect(reactionFor('tailor.orderAvailable', 't1', order)).toBe('accepted');
+    expect(reactionFor('tailor.orderAvailable', 't2', order)).toBe('refused');
+    expect(reactionFor('tailor.orderAvailable', 't3', order)).toBe('no_reaction');
+  });
+
+  it('keeps stored recipients and adds a later refusal missing from the log', () => {
+    const recipients = recipientsForWave(
+      'tailor.orderAvailable',
+      order,
+      [
+        {
+          userId: 't1',
+          firstName: 'Amina',
+          lastName: 'Tailor',
+          phone: '0501',
+          deviceCount: 1,
+          pushSent: true,
+          sentAt: new Date('2026-12-01T10:00:00.000Z'),
+        },
+        {
+          userId: 't3',
+          firstName: 'Noura',
+          lastName: 'Silent',
+          phone: '0503',
+          deviceCount: 1,
+          pushSent: true,
+          sentAt: new Date('2026-12-01T10:00:00.000Z'),
+        },
+      ],
+      [{ id: 't2', firstName: 'Huda', lastName: 'Declined', phone: '0502' }]
+    );
+    expect(recipients.map((item) => [item.userId, item.reaction])).toEqual([
+      ['t1', 'accepted'],
+      ['t2', 'refused'],
+      ['t3', 'no_reaction'],
+    ]);
   });
 });

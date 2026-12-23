@@ -275,6 +275,7 @@ model Order {
 
     history OrderStatusHistory[]
     chats   Chat[]
+    requestWaves OrderRequestWave[]
 
     @@map("orders")
 }
@@ -304,6 +305,7 @@ model OrderStatusHistory {
     order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
     status    OrderStatus
     timestamp DateTime    @default(now())
+    requestWaves OrderRequestWave[]
 
     @@map("order-status-histories")
 }
@@ -433,6 +435,7 @@ model User {
     payoutRequests PayoutRequest[]
 
     deviceTokens DeviceToken[]
+    orderRequestReceipts OrderRequestRecipient[]
 
     @@map("users")
 }
@@ -461,6 +464,44 @@ model PushDispatch {
     createdAt DateTime @default(now())
 
     @@map("push-dispatches")
+}
+
+/// One offer of an order to tailors or couriers, tied to the status-history
+/// row that opened the pool. Recipients are stored so staff can see who was
+/// asked and what they did next.
+model OrderRequestWave {
+    id        String   @id @default(uuid())
+    orderId   String
+    order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+    historyId String
+    history   OrderStatusHistory @relation(fields: [historyId], references: [id], onDelete: Cascade)
+    /// tailor.orderAvailable | courier.pickupAvailable | courier.returnAvailable
+    event     String
+    role      String
+    sentAt    DateTime @default(now())
+    recipients OrderRequestRecipient[]
+
+    @@unique([historyId, event])
+    @@index([orderId])
+    @@index([sentAt])
+    @@map("order-request-waves")
+}
+
+/// A tailor or courier who was in the pool for a request wave. `pushSent` is
+/// true when at least one of their phones was targeted.
+model OrderRequestRecipient {
+    id          String   @id @default(uuid())
+    waveId      String
+    wave        OrderRequestWave @relation(fields: [waveId], references: [id], onDelete: Cascade)
+    userId      String
+    user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    deviceCount Int      @default(0)
+    pushSent    Boolean  @default(false)
+    sentAt      DateTime @default(now())
+
+    @@unique([waveId, userId])
+    @@index([userId])
+    @@map("order-request-recipients")
 }
 
 model Transaction {

@@ -29,6 +29,7 @@ export const ar = {
     settings: "الإعدادات",
     markets: "الأسواق",
     orders: "الطلبات",
+    orderNotifications: "إشعارات الطلبات",
     logout: "تسجيل الخروج",
   },
   markets: {
@@ -117,6 +118,51 @@ export const ar = {
         courierReturn: "أجر السائق — الإرجاع",
         deliverySurplus: "فائض دعم التوصيل",
       },
+    },
+  },
+  orderNotifications: {
+    title: "إشعارات الطلبات",
+    subtitle: "لكل طلب: من استلم الطلب من الخياطين والسائقين، وهل قبل أو رفض أو لم يتفاعل.",
+    empty: "لا توجد طلبات مطابقة لعوامل التصفية.",
+    recipientsNotRecorded: "لم تُحفظ قائمة المستلمين لهذا الطلب. يظهر من قبل أو رفض.",
+    noRecipients: "لم يكن أحد ضمن نطاق هذا الطلب.",
+    sentAt: "أُرسل {date}",
+    filters: {
+      search: "بحث",
+      searchPlaceholder: "مرجع الطلب أو اسم العميل",
+      request: "الطلب",
+      reaction: "التفاعل",
+      allRequests: "كل الطلبات",
+      allReactions: "كل التفاعلات",
+    },
+    events: {
+      tailor_orderAvailable: "طلب خياط",
+      courier_pickupAvailable: "طلب سائق للاستلام",
+      courier_returnAvailable: "طلب سائق للإرجاع",
+    },
+    roles: {
+      tailor: "خياط",
+      courier: "سائق",
+    },
+    reactions: {
+      accepted: "قبل",
+      refused: "رفض",
+      no_reaction: "لم يتفاعل",
+    },
+    counts: {
+      accepted: "{count} قبلوا",
+      refused: "{count} رفضوا",
+      noReaction: "{count} لم يتفاعلوا",
+    },
+    table: {
+      worker: "العامل",
+      phone: "الهاتف",
+      push: "الإشعار",
+      reaction: "التفاعل",
+    },
+    push: {
+      sent: "أُرسل",
+      notSent: "لم يُرسل",
     },
   },
   orderStatus: {
