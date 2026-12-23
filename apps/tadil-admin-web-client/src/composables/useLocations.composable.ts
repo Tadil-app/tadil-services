@@ -29,27 +29,33 @@ const cities = ref<DisplayCityDTO[]>([]);
 const districtsByCity = ref<Record<number, DisplayDistrictDTO[]>>({});
 const loadingCities = ref(false);
 const loadingDistricts = ref(false);
+// State is shared by every form, so requests can overlap: only the latest city
+// search may update the list, and districts load until all requests settle.
+let latestCitySearch = 0;
+let pendingDistrictRequests = 0;
 // Boundary geometries are large-ish, so cache them once fetched.
 const districtBoundaries = ref<Record<string, DisplayBoundaryDTO | null>>({});
 const cityBoundaries = ref<Record<number, DisplayBoundaryDTO | null>>({});
 
 export function useLocationsComposable() {
   async function searchCities(term: string) {
+    const searchId = ++latestCitySearch;
     loadingCities.value = true;
     try {
       const { data } = await apiClient.locationsControllerGetCities(
         term.trim() ? { search: term.trim() } : undefined,
       );
-      cities.value = data;
+      if (searchId === latestCitySearch) cities.value = data;
     } catch (error) {
       console.error("Failed to fetch cities", error);
     } finally {
-      loadingCities.value = false;
+      if (searchId === latestCitySearch) loadingCities.value = false;
     }
   }
 
   async function fetchDistricts(cityId: number) {
     if (districtsByCity.value[cityId]) return districtsByCity.value[cityId];
+    pendingDistrictRequests++;
     loadingDistricts.value = true;
     try {
       const { data } = await apiClient.locationsControllerGetDistricts(cityId);
@@ -59,7 +65,8 @@ export function useLocationsComposable() {
       console.error("Failed to fetch districts", error);
       return [];
     } finally {
-      loadingDistricts.value = false;
+      pendingDistrictRequests--;
+      loadingDistricts.value = pendingDistrictRequests > 0;
     }
   }
 
