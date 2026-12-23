@@ -66,6 +66,7 @@ import {
   LogOut,
   Settings,
   MapPinned,
+  Bell,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -135,6 +136,11 @@ const navItems = computed(() =>
       permission: 'orders.read',
     },
     {
+      path: '/order-notifications',
+      label: t('nav.orderNotifications'),
+      icon: Bell,
+    },
+    {
       path: '/settings',
       label: t('nav.settings'),
       icon: Settings,
@@ -158,7 +164,7 @@ const navItems = computed(() =>
       icon: ShieldCheck,
       permission: 'roles.read',
     },
-  ].filter((item) => can(item.permission))
+  ].filter((item) => !item.permission || can(item.permission))
 );
 
 const handleLogout = () => {

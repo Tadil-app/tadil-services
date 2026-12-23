@@ -60,6 +60,11 @@ const pages: Array<
     () => import('@/views/orders/OrdersManagementView.vue'),
   ],
   [
+    'order-notifications',
+    undefined,
+    () => import('@/views/orderNotifications/OrderNotificationsView.vue'),
+  ],
+  [
     'settings',
     'settings.read',
     () => import('@/views/settings/SettingsView.vue'),
@@ -110,7 +115,8 @@ const routes: RouteRecordRaw[] = [
     redirect: () => {
       if (!authState.user) return '/login';
       const page = pages.find(
-        ([, permission]) => !!permission && can(permission)
+        ([path, permission]) =>
+          path !== 'password' && (!permission || can(permission))
       );
       return page ? `/${page[0]}` : '/no-access';
     },

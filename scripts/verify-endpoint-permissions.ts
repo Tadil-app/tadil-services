@@ -28,6 +28,7 @@ const authenticatedRoutes = new Set([
   'StaffPermissionsController.list',
   'CatalogSortingController.updateSorting',
   'UsersSortingController.updateSorting',
+  'OrdersController.getOrderRequestNotifications',
 ]);
 const failures: string[] = [];
 let count = 0;

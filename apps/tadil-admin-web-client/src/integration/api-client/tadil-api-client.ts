@@ -36,6 +36,7 @@ import type {
   ReorderSectionsDTO,
   DisplayOrderDetailsDto,
   PaginatedOrdersDto,
+  PaginatedOrderRequestNotificationsDto,
   PaginatedUsersDTO,
   UpdateSortingDTO,
 } from "../DTOs";
@@ -1117,6 +1118,38 @@ export class Api<
     ) =>
       this.request<PaginatedOrdersDto, any>({
         path: `/api/orders`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Orders
+     * @name OrdersControllerGetOrderRequestNotifications
+     * @request GET:/api/orders/request-notifications
+     */
+    ordersControllerGetOrderRequestNotifications: (
+      query?: {
+        search?: string;
+        status?: string;
+        role?: string;
+        event?: string;
+        userId?: string;
+        tailorId?: string;
+        courierId?: string;
+        reaction?: string;
+        dateFrom?: string;
+        dateTo?: string;
+        page?: number;
+        pageSize?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<PaginatedOrderRequestNotificationsDto, any>({
+        path: `/api/orders/request-notifications`,
         method: "GET",
         query: query,
         format: "json",

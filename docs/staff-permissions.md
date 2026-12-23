@@ -9,7 +9,7 @@ check), or `@Public`.
 | informations, alterations, extras, models | `.read` | `.read + .create` | `.read + .update` | `.read + .delete` | Catalog sorting checks the matching `.read + .update` pair. |
 | tailors, couriers | `.read` | `.read + .create` | `.read + .update` | `.read + .delete` | User IDs are checked against the endpoint role. |
 | customers | `.read` | — | — | — | Customer sorting is rejected. |
-| orders | `.read` | — | — | — | Assignment requires `.read + orders.assign_tailor`. |
+| orders | `.read` | — | — | — | Assignment requires `.read + orders.assign_tailor`. Request-notification history is available to every signed-in staff account. |
 | login requests | `.read` | — | — | — | Approve/reject require `.read` plus the action. |
 | payouts | `.read` | — | — | — | Fulfill/reject require `.read` plus the action. |
 | locations | `.read` | — | `.read + .update` | — | Inspect derived markets (tailor+courier) and waitlist demand. |
@@ -18,7 +18,9 @@ check), or `@Public`.
 
 The dashboard loads related lookup data only when allowed: order assignment needs
 `tailors.read` as well as its action permission; order filters need the matching
-customer/courier/tailor read permission. Model editors use alteration/information
+customer/courier/tailor read permission. The request-notification page is shown
+to every staff profile; tailor and courier filters on that page still need the
+matching read permission, and opening full order details still needs `orders.read`. Model editors use alteration/information
 lookups, and tailor/courier address forms use `locations.read`. Include the relevant
 read capabilities when assembling usable editor roles. Wallet views independently
 require `payouts.read`. No read-only role implicitly receives mutation permissions.

@@ -29,6 +29,7 @@ export const en = {
     settings: "Settings",
     markets: "Markets",
     orders: "Orders",
+    orderNotifications: "Request notifications",
     logout: "Logout",
   },
   markets: {
@@ -117,6 +118,51 @@ export const en = {
         courierReturn: "Courier — return trip",
         deliverySurplus: "Delivery surplus (Tadil support)",
       },
+    },
+  },
+  orderNotifications: {
+    title: "Request notifications",
+    subtitle: "See, for each order, who was asked among tailors and couriers, and whether they accepted, refused, or did not react.",
+    empty: "No order requests match these filters.",
+    recipientsNotRecorded: "Recipient list was not recorded for this request. People who accepted or refused still appear.",
+    noRecipients: "Nobody was in the pool for this request.",
+    sentAt: "Sent {date}",
+    filters: {
+      search: "Search",
+      searchPlaceholder: "Order reference or customer",
+      request: "Request",
+      reaction: "Reaction",
+      allRequests: "All requests",
+      allReactions: "All reactions",
+    },
+    events: {
+      tailor_orderAvailable: "Tailor request",
+      courier_pickupAvailable: "Pickup courier request",
+      courier_returnAvailable: "Return courier request",
+    },
+    roles: {
+      tailor: "Tailor",
+      courier: "Courier",
+    },
+    reactions: {
+      accepted: "Accepted",
+      refused: "Refused",
+      no_reaction: "No reaction",
+    },
+    counts: {
+      accepted: "{count} accepted",
+      refused: "{count} refused",
+      noReaction: "{count} no reaction",
+    },
+    table: {
+      worker: "Worker",
+      phone: "Phone",
+      push: "Notification",
+      reaction: "Reaction",
+    },
+    push: {
+      sent: "Sent",
+      notSent: "Not sent",
     },
   },
   orderStatus: {
