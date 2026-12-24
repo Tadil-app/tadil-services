@@ -75,7 +75,6 @@
     <AssignTailorModal 
       v-model="isAssignModalOpen" 
       :selected-order="selectedOrder" 
-      :available-tailors="availableTailors"
       @assigned="$emit('refresh')"
     />
 
@@ -98,7 +97,6 @@ import { can } from "@/auth";
 const props = defineProps<{
   orders: DisplayOrderDTO[];
   isLoading: boolean;
-  availableTailors: { key: string; label: string }[];
 }>();
 
 const emit = defineEmits<{

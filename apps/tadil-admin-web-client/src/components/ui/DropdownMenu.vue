@@ -7,6 +7,7 @@
     :duration="0"
     :placement="placement"
     :offset="offset"
+    :append-to="appendTo"
     :maxWidth="matchTriggerContentWidth ? triggerWidth : undefined"
     @hide="emit('hide')"
     @shown="emit('shown')"
@@ -39,8 +40,9 @@ const props = withDefaults(
     matchTriggerContentWidth?: boolean;
     placement?: Placement;
     offset?: [number, number];
+    appendTo?: "parent" | (() => Element);
   }>(),
-  { matchTriggerContentWidth: false, placement: "bottom", offset: () => [0, 0] }
+  { matchTriggerContentWidth: false, placement: "bottom", offset: () => [0, 0], appendTo: "parent" }
 );
 
 const triggerRef = ref<HTMLElement | null>(null);
