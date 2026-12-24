@@ -126,6 +126,7 @@ import {
 } from "@/components";
 import { Trash2 } from "lucide-vue-next";
 import { useI18n } from "vue-i18n";
+import { effectiveCoverages } from "./coverage.types";
 import EditUserModal from "../EditUserModal.vue";
 import ViewUserModal from "../ViewUserModal.vue";
 import { apiClient, ROLE, type DisplayUserDTO, type RoleType } from "@/integration";
@@ -137,7 +138,7 @@ const { openToast } = useToast();
 const { cityLabel } = useLocalizedCityComposable();
 
 function coverageSummary(user: DisplayUserDTO) {
-  const coverages = user.coverages ?? [];
+  const coverages = effectiveCoverages(user);
   if (coverages.length === 0) return cityLabel(user) || "--";
   const cities = [
     ...new Set(coverages.map((item) => cityLabel(item)).filter(Boolean)),

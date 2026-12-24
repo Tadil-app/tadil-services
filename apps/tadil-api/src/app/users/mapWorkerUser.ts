@@ -1,6 +1,8 @@
+import { primaryAddress } from '@tadil-users';
 import type { DisplayUserDTO } from './dtos';
 
 type AddressRow = {
+  id: string;
   cityId: number | null;
   cityNameAr: string;
   cityNameEn: string;
@@ -57,7 +59,7 @@ type WorkerRow = {
 export function mapWorkerUser(user: WorkerRow): DisplayUserDTO {
   const { loginToken, loginRequestStatus, walletBalance, addresses, coverages, ...safeUser } =
     user;
-  const address = addresses[0];
+  const address = primaryAddress(addresses);
   return {
     ...safeUser,
     email: user.email ?? undefined,
@@ -81,6 +83,7 @@ export function mapWorkerUser(user: WorkerRow): DisplayUserDTO {
     streetUr: address?.streetUr ?? undefined,
     latitude: address?.latitude ?? undefined,
     longitude: address?.longitude ?? undefined,
+    // Extra zones only; the address fields above are covered too.
     coverages: (coverages ?? []).map((c) => ({
       cityId: c.cityId ?? undefined,
       cityNameAr: c.cityNameAr,

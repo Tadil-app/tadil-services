@@ -83,7 +83,7 @@
         <CoverageFields
           v-if="selectedUserType !== ROLE.CUSTOMER"
           v-model="coverages"
-          :show-validation="showCoverageValidation"
+          :address-area="coverageFromAddress(address)"
         />
         <div class="space-y-1.5" v-if="selectedUserType === ROLE.TAILOR">
           <InputLabel for="commissionRate">
@@ -171,7 +171,6 @@ const address = ref<AddressFormValue>({});
 const addressValid = ref(false);
 const showAddressValidation = ref(false);
 const coverages = ref<CoverageFormValue[]>([]);
-const showCoverageValidation = ref(false);
 const newUserValidationErrors = ref({
   phone: "",
   firstName: "",
@@ -229,14 +228,6 @@ async function createUser() {
         showAddressValidation.value = true;
         return;
       }
-      if (coverages.value.length === 0) {
-        const seeded = coverageFromAddress(address.value);
-        if (seeded) coverages.value = [seeded];
-      }
-      if (coverages.value.length === 0) {
-        showCoverageValidation.value = true;
-        return;
-      }
       const payload: CreateUserDTO = {
         ...newUser.value,
         phone: normalizeSaudiPhone(newUser.value.phone),
@@ -287,7 +278,6 @@ function closeModal() {
   addressValid.value = false;
   showAddressValidation.value = false;
   coverages.value = [];
-  showCoverageValidation.value = false;
   isOpen.value = false;
 }
 </script>

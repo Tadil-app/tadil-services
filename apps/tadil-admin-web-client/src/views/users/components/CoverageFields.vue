@@ -9,7 +9,15 @@
       </p>
     </div>
 
-    <div v-if="modelValue.length > 0" class="flex flex-wrap gap-2">
+    <div v-if="addressArea || modelValue.length > 0" class="flex flex-wrap gap-2">
+      <span
+        v-if="addressArea"
+        class="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs"
+        :title="$t('users.coverage.fromAddress')"
+      >
+        <MapPin class="h-3 w-3" :aria-label="$t('users.coverage.fromAddress')" />
+        {{ coverageLabel(addressArea) }}
+      </span>
       <span
         v-for="(item, index) in modelValue"
         :key="coverageKey(item, index)"
@@ -31,12 +39,6 @@
       class="text-sm text-muted-foreground"
     >
       {{ $t("users.coverage.empty") }}
-    </p>
-    <p
-      v-if="showValidation && modelValue.length === 0"
-      class="text-xs text-red-500"
-    >
-      {{ $t("users.coverage.required") }}
     </p>
 
     <div class="space-y-1.5">
@@ -130,12 +132,14 @@ import { useLocalizedCityComposable } from "@/composables";
 import type { DisplayCityDTO, DisplayDistrictDTO } from "@/integration";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { MapPin } from "lucide-vue-next";
 import LocationsLoader from "./LocationsLoader.vue";
 import type { CoverageFormValue } from "./coverage.types";
 
 const props = defineProps<{
   modelValue: CoverageFormValue[];
-  showValidation?: boolean;
+  /** Area of the address, always covered: shown but not removable here. */
+  addressArea?: CoverageFormValue | null;
 }>();
 
 const emit = defineEmits<{
@@ -181,7 +185,7 @@ function localizedName(item: DisplayCityDTO | DisplayDistrictDTO) {
 
 function coverageLabel(item: CoverageFormValue) {
   const city = cityLabel(item);
-  if (!item.districtId) {
+  if (!item.districtId && !item.districtNameEn) {
     return `${city} · ${t("users.coverage.wholeCity")}`;
   }
   const district = districtLabel(item);

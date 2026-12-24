@@ -1,4 +1,3 @@
-import { InvalidCommandException } from '@tadil-common';
 import type { WorkerCoverageInput } from './user.model';
 
 type AddressLike = {
@@ -93,14 +92,50 @@ export function normalizeCoverages(
   return result;
 }
 
-export function requireCoverages(
-  coverages: WorkerCoverageInput[]
+/**
+ * The address that counts for a tailor or courier. They have a single one,
+ * except former customers who kept several: the lowest id is used everywhere
+ * (matching, notifications, admin) so all of them agree.
+ */
+export function primaryAddress<T extends { id: string }>(
+  addresses: T[] | undefined
+): T | undefined {
+  return addresses?.reduce<T | undefined>(
+    (first, a) => (first && first.id <= a.id ? first : a),
+    undefined
+  );
+}
+
+/**
+ * Everything a worker covers, for display: the address area first, then the
+ * extra zones. Duplicates are dropped, and a whole city absorbs its districts.
+ */
+export function effectiveCoverages(
+  address: AddressLike | undefined,
+  zones: WorkerCoverageInput[]
 ): WorkerCoverageInput[] {
-  const normalized = normalizeCoverages(coverages);
-  if (normalized.length === 0) {
-    throw new InvalidCommandException(
-      'At least one coverage district or city is required'
-    );
+  const fromAddress = address ? coverageFromAddress(address) : null;
+  const byArea = new Map<string, WorkerCoverageInput>();
+  for (const row of fromAddress ? [fromAddress, ...zones] : zones) {
+    const key = `${cityKey(row)}|${districtKey(row)}`;
+    if (!byArea.has(key)) byArea.set(key, row);
   }
-  return normalized;
+
+  const rows = [...byArea.values()];
+  const wholeCities = new Set(
+    rows.filter((row) => !districtKey(row)).map(cityKey)
+  );
+  return rows.filter(
+    (row) => !districtKey(row) || !wholeCities.has(cityKey(row))
+  );
+}
+
+function cityKey(row: WorkerCoverageInput): string {
+  return row.cityId != null
+    ? `id:${row.cityId}`
+    : `name:${row.cityNameEn || row.cityNameAr}`;
+}
+
+function districtKey(row: WorkerCoverageInput): string {
+  return row.districtId ?? row.districtNameEn ?? '';
 }

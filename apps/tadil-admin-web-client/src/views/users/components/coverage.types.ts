@@ -23,10 +23,36 @@ export function coverageFromAddress(
   };
 }
 
-export function coveragesFromUser(user: {
+/**
+ * Everything a worker covers: the address area first, then the extra zones.
+ * Mirrors `effectiveCoverages` in tadil-users.
+ */
+export function effectiveCoverages(user: {
   coverages?: WorkerCoverageDTO[];
 } & AddressFormValue): CoverageFormValue[] {
-  if (user.coverages && user.coverages.length > 0) return user.coverages;
   const fromAddress = coverageFromAddress(user);
-  return fromAddress ? [fromAddress] : [];
+  const zones = user.coverages ?? [];
+  const byArea = new Map<string, CoverageFormValue>();
+  for (const row of fromAddress ? [fromAddress, ...zones] : zones) {
+    const key = `${cityKey(row)}|${districtKey(row)}`;
+    if (!byArea.has(key)) byArea.set(key, row);
+  }
+
+  const rows = [...byArea.values()];
+  const wholeCities = new Set(
+    rows.filter((row) => !districtKey(row)).map(cityKey),
+  );
+  return rows.filter(
+    (row) => !districtKey(row) || !wholeCities.has(cityKey(row)),
+  );
+}
+
+function cityKey(row: CoverageFormValue): string {
+  return row.cityId != null
+    ? `id:${row.cityId}`
+    : `name:${row.cityNameEn || row.cityNameAr}`;
+}
+
+function districtKey(row: CoverageFormValue): string {
+  return row.districtId ?? row.districtNameEn ?? "";
 }

@@ -364,8 +364,8 @@ model District {
     @@map("districts")
 }
 
-/// Districts a tailor or courier serves. Separate from Address, which stays
-/// the worker's physical location (workshop / home + GPS).
+/// Extra zones a tailor or courier serves, on top of their own address, which
+/// is always covered and is never copied here.
 /// districtId null means the worker covers the whole city.
 model WorkerCoverage {
     id        String  @id @default(uuid())

@@ -159,7 +159,7 @@
           >
             {{ cityLabel(item) }}
             ·
-            {{ item.districtId ? districtLabel(item) : $t("users.coverage.wholeCity") }}
+            {{ item.districtId || item.districtNameEn ? districtLabel(item) : $t("users.coverage.wholeCity") }}
           </li>
         </ul>
       </section>
@@ -173,6 +173,7 @@ import { Button, Modal } from "@/components";
 import { Eye, Scissors, Truck, User } from "lucide-vue-next";
 import { ROLE, type DisplayUserDTO, type RoleType } from "@/integration";
 import { useLocalizedCityComposable } from "@/composables";
+import { effectiveCoverages } from "./components/coverage.types";
 
 const props = defineProps<{
   user: DisplayUserDTO;
@@ -209,7 +210,7 @@ const hasCoordinates = computed(
   () => props.user.latitude != null && props.user.longitude != null,
 );
 
-const coverageItems = computed(() => props.user.coverages ?? []);
+const coverageItems = computed(() => effectiveCoverages(props.user));
 
 const hasAddress = computed(
   () =>

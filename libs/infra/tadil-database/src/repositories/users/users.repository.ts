@@ -327,13 +327,6 @@ export class PrismaUsersRepository implements UsersRepository {
     return isServiceArea(this._db, cityId, districtId);
   }
 
-  async getCoveragesByUserId(userId: string): Promise<WorkerCoverage[]> {
-    const rows = await this._db.workerCoverage.findMany({
-      where: { userId },
-    });
-    return rows.map(toCoverage);
-  }
-
   async replaceCoverages(
     userId: string,
     coverages: WorkerCoverageInput[]

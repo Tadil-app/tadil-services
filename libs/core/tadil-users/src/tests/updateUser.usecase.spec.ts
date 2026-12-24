@@ -22,7 +22,6 @@ describe('UpdateUserUseCase', () => {
       deleteUser: jest.fn(),
       anonymizeAccount: jest.fn(),
       getUserByPhone: jest.fn(),
-      getCoveragesByUserId: jest.fn(),
       replaceCoverages: jest.fn(),
     };
     updateUserUseCase = new UpdateUserUseCase(usersRepository);
@@ -103,5 +102,48 @@ describe('UpdateUserUseCase', () => {
     await expect(updateUserUseCase.execute(command)).rejects.toThrow(
       new InfrastructureException('DB Error')
     );
+  });
+
+  describe('worker coverage', () => {
+    const olaya = {
+      cityId: 3,
+      cityNameAr: 'الرياض',
+      cityNameEn: 'Riyadh',
+      districtId: 'olaya',
+      districtNameEn: 'Olaya',
+      latitude: 24.7,
+      longitude: 46.7,
+    };
+
+    async function update(coverages?: UpdateUserCommand['coverages']) {
+      usersRepository.getAddressesByUserId = jest.fn().mockResolvedValue([]);
+      usersRepository.addAddress = jest.fn();
+      (usersRepository.getUserById as jest.Mock).mockResolvedValue({
+        id: 'user-id',
+        role: ROLE.TAILOR,
+      } as User);
+      const command = new UpdateUserCommand(
+        'user-id', 'first', 'last', 'phone', undefined, undefined, undefined, olaya
+      );
+      await updateUserUseCase.execute(Object.assign(command, { coverages }));
+    }
+
+    it('never copies the address into the zones', async () => {
+      await update();
+      expect(usersRepository.addAddress).toHaveBeenCalled();
+      expect(usersRepository.replaceCoverages).not.toHaveBeenCalled();
+    });
+
+    it('removes every zone when the list is empty', async () => {
+      await update([]);
+      expect(usersRepository.replaceCoverages).toHaveBeenCalledWith('user-id', []);
+    });
+
+    it('stores only the zones it is given', async () => {
+      await update([{ cityId: 18, cityNameEn: 'Jeddah', districtId: 'hamra' }]);
+      expect(usersRepository.replaceCoverages).toHaveBeenCalledWith('user-id', [
+        expect.objectContaining({ cityId: 18, districtId: 'hamra' }),
+      ]);
+    });
   });
 });
