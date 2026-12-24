@@ -7,7 +7,7 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { SendMessageUseCase, DeleteMessageUseCase, EditMessageUseCase } from '@tadil-chat';
-import { Inject, UseGuards, Logger } from '@nestjs/common';
+import { Inject, UseGuards, UseInterceptors, Logger } from '@nestjs/common';
 import { WsException } from '@nestjs/websockets';
 import { DbClient } from '@tadil-database';
 import { ChatNotifier } from '@tadil-notifications';
@@ -17,7 +17,9 @@ import { SendMessageDto } from './dtos/sendMessage.dto';
 import { DeleteMessageDto } from './dtos/deleteMessage.dto';
 import { EditMessageDto } from './dtos/editMessage.dto';
 import { signedFileUrl } from '../common/files/file.link';
+import { AuditInterceptor } from '../common/audit.interceptor';
 
+@UseInterceptors(AuditInterceptor)
 @WebSocketGateway({
   cors: {
     origin: '*',

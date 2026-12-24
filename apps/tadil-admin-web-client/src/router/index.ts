@@ -84,6 +84,11 @@ const pages: Array<
     'roles.read',
     () => import('@/views/staff/RolesManagementView.vue'),
   ],
+  [
+    'audit-logs',
+    'audit_logs.read',
+    () => import('@/views/auditLogs/AuditLogsView.vue'),
+  ],
   ['password', undefined, () => import('@/views/auth/ChangePasswordView.vue')],
 ];
 const routes: RouteRecordRaw[] = [

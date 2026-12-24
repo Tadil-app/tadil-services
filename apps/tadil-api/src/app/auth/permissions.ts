@@ -31,6 +31,7 @@ export const PERMISSIONS = [
   'roles.create',
   'roles.update',
   'roles.delete',
+  'audit_logs.read',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 export const PERMISSION_SET = new Set<string>(PERMISSIONS);

@@ -15,6 +15,7 @@ check), or `@Public`.
 | locations | `.read` | — | `.read + .update` | — | Inspect derived markets (tailor+courier) and waitlist demand. |
 | staff | `.read` | `.read + .create` | `.read + .update` | — | Invite, reset, activate, deactivate and change assignments. |
 | roles | `.read` | `.read + .create` | `.read + .update` | `.read + .delete` | System role is immutable. |
+| audit_logs | `.read` | — | — | — | Shows personal data and the values before and after each change. See [Data audit log](./audit-log.md). |
 
 The dashboard loads related lookup data only when allowed: order assignment needs
 `tailors.read` as well as its action permission; order filters need the matching

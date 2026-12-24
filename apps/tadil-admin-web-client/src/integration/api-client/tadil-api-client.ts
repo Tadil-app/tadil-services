@@ -39,6 +39,7 @@ import type {
   PaginatedOrderRequestNotificationsDto,
   PaginatedUsersDTO,
   UpdateSortingDTO,
+  AuditLogPageDto,
 } from "../DTOs";
 
 import type {
@@ -1118,6 +1119,36 @@ export class Api<
     ) =>
       this.request<PaginatedOrdersDto, any>({
         path: `/api/orders`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AuditLogs
+     * @name AuditLogsControllerSearch
+     * @request GET:/api/audit-logs
+     */
+    auditLogsControllerSearch: (
+      query?: {
+        search?: string;
+        action?: string;
+        table?: string;
+        entityId?: string;
+        actorId?: string;
+        requestId?: string;
+        dateFrom?: string;
+        dateTo?: string;
+        cursor?: string;
+        pageSize?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<AuditLogPageDto, any>({
+        path: `/api/audit-logs`,
         method: "GET",
         query: query,
         format: "json",

@@ -10,6 +10,7 @@ import { LocationsModule } from './locations/locations.module';
 import { AppController } from './app.controller';
 import { CommonModule } from './common/common.module';
 import { AuthModule } from './auth/auth.module';
+import { AuditModule } from './audit/audit.module';
 import { SessionGuard } from './auth/guards/session.guard';
 import { PermissionsGuard } from './auth/guards/permissions.guard';
 import { CatalogSortingController } from './catalog-sorting.controller';
@@ -26,6 +27,7 @@ import { SettingsController } from './settings.controller';
     UsersModule,
     OrdersModule,
     LocationsModule,
+    AuditModule,
   ],
   controllers: [AppController, CatalogSortingController, SettingsController],
   providers: [
