@@ -1,9 +1,9 @@
 import {
   coverageFromAddress,
+  effectiveCoverages,
   normalizeCoverages,
-  requireCoverages,
+  primaryAddress,
 } from '../application/coverage';
-import { InvalidCommandException } from '@tadil-common';
 
 const riyadh = {
   cityId: 3,
@@ -54,8 +54,35 @@ describe('normalizeCoverages', () => {
       expect.objectContaining({ cityId: 3, districtId: 'olaya' })
     );
   });
+});
 
-  it('requires at least one coverage row', () => {
-    expect(() => requireCoverages([])).toThrow(InvalidCommandException);
+describe('effectiveCoverages', () => {
+  const olaya = { ...riyadh, districtId: 'olaya', districtNameEn: 'Olaya' };
+  const malaz = { ...riyadh, districtId: 'malaz', districtNameEn: 'Malaz' };
+  const districts = (rows: { districtId?: string | null }[]) =>
+    rows.map((row) => row.districtId);
+
+  it('is the address alone when there are no zones', () => {
+    expect(districts(effectiveCoverages(olaya, []))).toEqual(['olaya']);
+  });
+
+  it('is the address plus the zones, without duplicates', () => {
+    expect(districts(effectiveCoverages(olaya, [malaz, olaya]))).toEqual([
+      'olaya',
+      'malaz',
+    ]);
+  });
+
+  it('lets a whole city absorb its districts', () => {
+    expect(
+      districts(effectiveCoverages(olaya, [{ ...riyadh, districtId: null }]))
+    ).toEqual([null]);
+  });
+});
+
+describe('primaryAddress', () => {
+  it('picks the lowest id whatever the order', () => {
+    expect(primaryAddress([{ id: 'b' }, { id: 'a' }])).toEqual({ id: 'a' });
+    expect(primaryAddress([])).toBeUndefined();
   });
 });

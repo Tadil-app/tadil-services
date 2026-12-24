@@ -2,7 +2,6 @@ import {
   User,
   LoginRequestStatusType,
   Address,
-  WorkerCoverage,
   WorkerCoverageInput,
 } from './user.model';
 
@@ -37,7 +36,6 @@ export interface UsersRepository {
     districtId?: string | null
   ): Promise<boolean>;
 
-  getCoveragesByUserId(userId: string): Promise<WorkerCoverage[]>;
   replaceCoverages(
     userId: string,
     coverages: WorkerCoverageInput[]

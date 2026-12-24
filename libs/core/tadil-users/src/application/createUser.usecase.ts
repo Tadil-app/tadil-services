@@ -5,7 +5,7 @@ import {
 import { RoleType, ROLE, type WorkerCoverageInput } from './user.model';
 import { UsersRepository } from './users.repository';
 import { v4 as uuid } from 'uuid';
-import { coverageFromAddress, requireCoverages } from './coverage';
+import { normalizeCoverages, primaryAddress } from './coverage';
 
 export class CreateUserUseCase {
   private readonly _usersRepository: UsersRepository;
@@ -73,15 +73,11 @@ export class CreateUserUseCase {
       longitude: command.longitude,
     };
 
-    const coverages = requiresAddress
-      ? requireCoverages(
-          command.coverages && command.coverages.length > 0
-            ? command.coverages
-            : [coverageFromAddress(addressData)].filter(
-                (c): c is WorkerCoverageInput => c != null
-              )
-        )
-      : [];
+    // Extra zones only: the address is always covered, so it is not copied here.
+    const coverages =
+      requiresAddress && command.coverages
+        ? normalizeCoverages(command.coverages)
+        : undefined;
 
     const userByPhone = await this._usersRepository.getUserByPhone(
       command.phone
@@ -105,7 +101,8 @@ export class CreateUserUseCase {
 
         if (cityNameAr) {
           const currentAddresses = await this._usersRepository.getAddressesByUserId(userByPhone.id);
-          if (currentAddresses.length === 0) {
+          const currentAddress = primaryAddress(currentAddresses);
+          if (!currentAddress) {
              await this._usersRepository.addAddress({
                 id: uuid(),
                 userId: userByPhone.id,
@@ -113,12 +110,12 @@ export class CreateUserUseCase {
              });
           } else {
              await this._usersRepository.updateAddress({
-                ...currentAddresses[0],
+                ...currentAddress,
                 ...addressData,
              });
           }
         }
-        if (requiresAddress) {
+        if (coverages) {
           await this._usersRepository.replaceCoverages(userByPhone.id, coverages);
         }
         return;
@@ -142,7 +139,7 @@ export class CreateUserUseCase {
           ...addressData,
         });
       }
-      if (requiresAddress) {
+      if (coverages) {
         await this._usersRepository.replaceCoverages(newUserId, coverages);
       }
     } catch (error) {

@@ -35,6 +35,8 @@ import {
   DeleteAddressUseCase,
   GetMyAddressesUseCase,
   DeleteMyAccountUseCase,
+  effectiveCoverages,
+  primaryAddress,
   type UsersRepository,
 } from '@tadil-users';
 
@@ -249,6 +251,7 @@ function profilePayload(user: {
   role: string;
   email?: string;
   addresses?: Array<{
+    id: string;
     cityId?: number | null;
     cityNameAr: string;
     cityNameEn: string;
@@ -277,29 +280,10 @@ function profilePayload(user: {
     districtNameUr?: string;
   }>;
 }) {
-  const stored = user.coverages ?? [];
-  const address = user.addresses?.[0];
-  const coverages =
-    stored.length > 0
-      ? stored
-      : (user.role === 'tailor' || user.role === 'courier') && address
-        ? [
-            {
-              cityId: address.cityId,
-              cityNameAr: address.cityNameAr,
-              cityNameEn: address.cityNameEn,
-              cityNameBn: address.cityNameBn,
-              cityNameHi: address.cityNameHi,
-              cityNameUr: address.cityNameUr,
-              districtId: address.districtId ?? null,
-              districtNameAr: address.districtNameAr,
-              districtNameEn: address.districtNameEn,
-              districtNameBn: address.districtNameBn,
-              districtNameHi: address.districtNameHi,
-              districtNameUr: address.districtNameUr,
-            },
-          ]
-        : [];
+  const isWorker = user.role === 'tailor' || user.role === 'courier';
+  const coverages = isWorker
+    ? effectiveCoverages(primaryAddress(user.addresses), user.coverages ?? [])
+    : [];
 
   return {
     id: user.id,

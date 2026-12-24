@@ -583,9 +583,9 @@ export const en = {
     },
     coverage: {
       title: "Service coverage",
-      hint: "Districts this worker serves. They can be in different cities. The address above stays the physical location.",
+      hint: "The address above is always covered, and coverage follows it if it changes. Add zones here to cover more, including in other cities.",
       empty: "No coverage areas yet.",
-      required: "Add at least one coverage area.",
+      fromAddress: "Covered by the address",
       addCity: "Add a city",
       wholeCity: "Whole city",
       noDistrictsWholeCity: "This city has no districts, so the whole city will be covered.",

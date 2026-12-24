@@ -83,7 +83,7 @@
         <CoverageFields
           v-if="selectedUserType !== ROLE.CUSTOMER"
           v-model="coverages"
-          :show-validation="showCoverageValidation"
+          :address-area="coverageFromAddress(address)"
         />
         <div class="space-y-1.5" v-if="selectedUserType === ROLE.TAILOR">
           <InputLabel for="commissionRate">
@@ -131,7 +131,7 @@ import AddressFields from "./components/AddressFields.vue";
 import CoverageFields from "./components/CoverageFields.vue";
 import type { AddressFormValue } from "./components/address.types";
 import {
-  coveragesFromUser,
+  coverageFromAddress,
   type CoverageFormValue,
 } from "./components/coverage.types";
 import { can } from "@/auth";
@@ -197,8 +197,7 @@ const newUser = ref<UpdateUserDTO>({
 const address = ref<AddressFormValue>(addressFromUser(props.user));
 const addressValid = ref(false);
 const showAddressValidation = ref(false);
-const coverages = ref<CoverageFormValue[]>(coveragesFromUser(props.user));
-const showCoverageValidation = ref(false);
+const coverages = ref<CoverageFormValue[]>(props.user.coverages ?? []);
 const newUserValidationErrors = ref({
   phone: "",
   firstName: "",
@@ -256,10 +255,6 @@ async function updateUser() {
         showAddressValidation.value = true;
         return;
       }
-      if (coverages.value.length === 0) {
-        showCoverageValidation.value = true;
-        return;
-      }
       const payload: UpdateUserDTO = {
         ...newUser.value,
         phone: normalizeSaudiPhone(newUser.value.phone),
@@ -315,8 +310,7 @@ function closeModal() {
   address.value = addressFromUser(props.user);
   addressValid.value = false;
   showAddressValidation.value = false;
-  coverages.value = coveragesFromUser(props.user);
-  showCoverageValidation.value = false;
+  coverages.value = props.user.coverages ?? [];
   isOpen.value = false;
 }
 </script>

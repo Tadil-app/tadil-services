@@ -190,9 +190,10 @@ export class OrderNotifier {
         coverages: {
           select: { cityId: true, cityNameEn: true, districtId: true, districtNameEn: true },
         },
-        // Legacy fallback: workers without coverage rows still use their first address.
+        // The address is always covered, on top of the extra zones.
         addresses: {
           take: 1,
+          orderBy: { id: 'asc' },
           select: { cityId: true, cityNameEn: true, districtId: true, districtNameEn: true },
         },
         deviceTokens: { select: { token: true, locale: true } },
@@ -200,10 +201,7 @@ export class OrderNotifier {
     });
     return users
       .filter((user) => !isDeletedAccountPhone(user.phone))
-      .filter((user) => {
-        const areas = user.coverages.length > 0 ? user.coverages : user.addresses;
-        return areas.length > 0 && servesAnyArea(areas, area);
-      })
+      .filter((user) => servesAnyArea([...user.addresses, ...user.coverages], area))
       .map((user) => ({ userId: user.id, tokens: user.deviceTokens }));
   }
 

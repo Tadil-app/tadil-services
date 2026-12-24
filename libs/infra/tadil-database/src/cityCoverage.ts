@@ -5,71 +5,44 @@ export const CITY_NOT_SERVICEABLE_MESSAGE =
 
 type RoleName = 'tailor' | 'courier';
 
-/**
- * Coverage rows for a role in a city, plus addresses of workers who have
- * no coverage rows yet (legacy single-area workers).
- */
+/** One address per worker of a role: the same one order matching uses. */
+function workerAddresses(db: DbClient, role: RoleName) {
+  return db.address.findMany({
+    where: { user: { role } },
+    orderBy: [{ userId: 'asc' }, { id: 'asc' }],
+    distinct: ['userId'],
+    select: { cityId: true, districtId: true },
+  });
+}
+
+/** Areas a role covers in a city: worker addresses plus their extra zones. */
 async function coverageDistrictsForRole(
   db: DbClient,
   cityId: number,
   role: RoleName
 ): Promise<{ districtId: string | null }[]> {
-  const [coverages, coveredUserIds] = await Promise.all([
+  const [zones, addresses] = await Promise.all([
     db.workerCoverage.findMany({
       where: { cityId, user: { role } },
       select: { districtId: true },
     }),
-    db.workerCoverage.findMany({
-      where: { user: { role } },
-      select: { userId: true },
-      distinct: ['userId'],
-    }),
+    workerAddresses(db, role),
   ]);
-
-  const covered = coveredUserIds.map((row) => row.userId);
-  const legacy = await db.address.findMany({
-    where: {
-      cityId,
-      user: {
-        role,
-        ...(covered.length > 0 ? { id: { notIn: covered } } : {}),
-      },
-    },
-    select: { districtId: true },
-  });
-
-  return [...coverages, ...legacy];
+  return [...zones, ...addresses.filter((a) => a.cityId === cityId)];
 }
 
 async function cityIdsForRole(db: DbClient, role: RoleName): Promise<Set<number>> {
-  const [coverageRows, coveredUserIds] = await Promise.all([
+  const [zones, addresses] = await Promise.all([
     db.workerCoverage.findMany({
       where: { cityId: { not: null }, user: { role } },
       select: { cityId: true },
       distinct: ['cityId'],
     }),
-    db.workerCoverage.findMany({
-      where: { user: { role } },
-      select: { userId: true },
-      distinct: ['userId'],
-    }),
+    workerAddresses(db, role),
   ]);
 
-  const covered = coveredUserIds.map((row) => row.userId);
-  const legacyRows = await db.address.findMany({
-    where: {
-      cityId: { not: null },
-      user: {
-        role,
-        ...(covered.length > 0 ? { id: { notIn: covered } } : {}),
-      },
-    },
-    select: { cityId: true },
-    distinct: ['cityId'],
-  });
-
   const ids = new Set<number>();
-  for (const row of [...coverageRows, ...legacyRows]) {
+  for (const row of [...zones, ...addresses]) {
     if (row.cityId != null) ids.add(row.cityId);
   }
   return ids;

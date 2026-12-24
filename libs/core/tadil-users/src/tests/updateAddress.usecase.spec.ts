@@ -37,7 +37,6 @@ describe('UpdateAddressUseCase', () => {
       deleteAddress: jest.fn(),
       hasOpenOrdersForAddress: jest.fn(),
       isCityServiceable: jest.fn(),
-      getCoveragesByUserId: jest.fn(),
       replaceCoverages: jest.fn(),
     };
     useCase = new UpdateAddressUseCase(usersRepository);

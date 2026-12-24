@@ -16,34 +16,24 @@ type CoverageRow = {
 };
 
 /**
- * Areas a tailor or courier serves. Coverage rows win; if the worker has
- * none yet, the first address is treated as a single area (legacy).
+ * Areas a tailor or courier serves: their address plus their extra zones.
+ * The address is read live, so moving it moves the coverage.
  */
 export async function loadWorkerAreas(
   db: DbClient,
   userId: string
 ): Promise<WorkerArea[]> {
-  const coverages = await db.workerCoverage.findMany({
-    where: { userId },
-    select: {
-      cityId: true,
-      cityNameEn: true,
-      districtId: true,
-      districtNameEn: true,
-    },
-  });
-  if (coverages.length > 0) return coverages.map(toArea);
-
-  const address = await db.address.findFirst({
-    where: { userId },
-    select: {
-      cityId: true,
-      cityNameEn: true,
-      districtId: true,
-      districtNameEn: true,
-    },
-  });
-  return address ? [toArea(address)] : [];
+  const select = {
+    cityId: true,
+    cityNameEn: true,
+    districtId: true,
+    districtNameEn: true,
+  } as const;
+  const [address, zones] = await Promise.all([
+    db.address.findFirst({ where: { userId }, orderBy: { id: 'asc' }, select }),
+    db.workerCoverage.findMany({ where: { userId }, select }),
+  ]);
+  return (address ? [address, ...zones] : zones).map(toArea);
 }
 
 function toArea(row: CoverageRow): WorkerArea {

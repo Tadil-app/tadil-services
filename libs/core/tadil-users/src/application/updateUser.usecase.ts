@@ -5,7 +5,7 @@ import {
 import { ROLE, type WorkerCoverageInput } from './user.model';
 import { UsersRepository } from './users.repository';
 import { v4 as uuid } from 'uuid';
-import { coverageFromAddress, requireCoverages } from './coverage';
+import { normalizeCoverages, primaryAddress } from './coverage';
 
 export class UpdateUserUseCase {
   private readonly _usersRepository: UsersRepository;
@@ -85,18 +85,12 @@ export class UpdateUserUseCase {
       longitude: command.longitude,
     };
 
-    let coverages: WorkerCoverageInput[] | undefined;
-    if (requiresAddress) {
-      if (command.coverages && command.coverages.length > 0) {
-        coverages = requireCoverages(command.coverages);
-      } else {
-        const existing = await this._usersRepository.getCoveragesByUserId(user.id);
-        if (existing.length === 0) {
-          const fromAddress = coverageFromAddress(addressData);
-          coverages = requireCoverages(fromAddress ? [fromAddress] : []);
-        }
-      }
-    }
+    // Extra zones only: the address is always covered, so it is not copied here.
+    // Omitted keeps the current zones; an empty list removes them all.
+    const coverages =
+      requiresAddress && command.coverages
+        ? normalizeCoverages(command.coverages)
+        : undefined;
 
     try {
       await this._usersRepository.updateUser({
@@ -113,7 +107,8 @@ export class UpdateUserUseCase {
 
       if (cityNameAr) {
         const currentAddresses = await this._usersRepository.getAddressesByUserId(user.id);
-        if (currentAddresses.length === 0) {
+        const currentAddress = primaryAddress(currentAddresses);
+        if (!currentAddress) {
           await this._usersRepository.addAddress({
             id: uuid(),
             userId: user.id,
@@ -121,7 +116,7 @@ export class UpdateUserUseCase {
           });
         } else {
           await this._usersRepository.updateAddress({
-            ...currentAddresses[0],
+            ...currentAddress,
             ...addressData,
           });
         }

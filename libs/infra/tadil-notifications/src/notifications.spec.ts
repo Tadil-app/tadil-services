@@ -237,6 +237,13 @@ describe('OrderNotifier', () => {
     expect(sender.sent[0].tokens).toEqual(['h']);
   });
 
+  it('keeps covering the address when the tailor also has other zones', async () => {
+    const tailor = user('t9', area({ districtId: 'd1' }), [{ token: 'i', locale: 'en' }]);
+    tailor.coverages = [area({ districtId: 'd2', districtNameEn: 'Malaz' })];
+    const { notifier } = setup(order(), [tailor]);
+    expect(await notifier.dispatch('o1')).toBe(1);
+  });
+
   it('forgets tokens FCM reports as dead', async () => {
     const { notifier, sender, deleted } = setup(order(), [user('t1', area(), [{ token: 'a', locale: 'ar' }])]);
     sender.dead = ['a'];
