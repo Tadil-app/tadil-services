@@ -1,5 +1,5 @@
 <template>
-  <Modal v-model="isOpen" @close-modal="closeModal">
+  <Modal v-model="isOpen" class="w-[520px] max-w-[95vw]" @close-modal="closeModal">
     <div class="space-y-4">
       <h1 class="text-xl font-bold">{{ $t("orders.assignModal.title") }}</h1>
       <p class="text-sm text-muted-foreground">
