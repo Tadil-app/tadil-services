@@ -58,7 +58,7 @@ jobs:
           docker run -d --name tadil-minio -p 9000:9000 \
             -e MINIO_ROOT_USER=tadil \
             -e MINIO_ROOT_PASSWORD=TadilMinio! \
-            quay.io/minio/minio server /data
+            minio/minio server /data
           for i in $(seq 1 30); do
             if curl -sf http://localhost:9000/minio/health/live; then
               exit 0
