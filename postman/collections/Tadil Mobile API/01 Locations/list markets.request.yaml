@@ -1,0 +1,16 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/locations/markets'
+order: 2000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('markets listed', () => pm.response.to.have.status(200));
+      const markets = pm.response.json();
+      pm.test('Riyadh is a served market', () => {
+        pm.expect(markets.some((city) => city.id === 3 && city.isServiceable === true)).to.eql(true);
+      });
+      pm.test('unserved city is absent', () => {
+        pm.expect(markets.some((city) => city.id === 4)).to.eql(false);
+      });

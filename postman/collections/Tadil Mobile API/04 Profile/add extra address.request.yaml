@@ -1,0 +1,32 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/auth/me/addresses'
+order: 5000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "cityId": 3,
+      "cityNameAr": "الرياض",
+      "cityNameEn": "Riyadh",
+      "cityNameBn": "রিয়াদ",
+      "cityNameHi": "रियाद",
+      "cityNameUr": "الریاض",
+      "street": "King Fahd Rd",
+      "streetEn": "King Fahd Rd",
+      "latitude": 24.7136,
+      "longitude": 46.6753
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('second address created', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));

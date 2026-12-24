@@ -1,0 +1,9 @@
+$kind: http-request
+method: GET
+url: '{{uploaded_file_url}}'
+order: 2000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('signed file can be downloaded', () => pm.response.to.have.status(200));

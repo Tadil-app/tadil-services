@@ -1,0 +1,9 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/auth/me'
+order: 9000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('anonymous profile rejected', () => pm.response.to.have.status(401));

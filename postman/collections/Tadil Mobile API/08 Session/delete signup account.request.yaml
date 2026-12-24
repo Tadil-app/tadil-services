@@ -1,0 +1,14 @@
+$kind: http-request
+method: DELETE
+url: '{{base_url}}/auth/me'
+order: 4000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{signup_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('account deleted', () => pm.response.to.have.status(204));

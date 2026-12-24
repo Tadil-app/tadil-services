@@ -1,0 +1,24 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/auth/login'
+order: 2000
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "phone": "{{signup_phone}}"
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      const suffix = String(Date.now()).slice(-6);
+      pm.environment.set('signup_phone', '0599' + suffix);
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('unknown phone starts signup', () => pm.response.to.have.status(200));
+      pm.test('signup_required', () => pm.expect(pm.response.json().status).to.eql('signup_required'));

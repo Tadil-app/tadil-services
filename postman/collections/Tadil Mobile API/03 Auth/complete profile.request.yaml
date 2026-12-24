@@ -1,0 +1,28 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/auth/complete-profile'
+order: 3000
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "phone": "{{signup_phone}}",
+      "firstName": "Noura",
+      "lastName": "Saleh"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('profile completed', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('signup user authenticated', () => {
+        pm.expect(body.status).to.eql('authenticated');
+        pm.expect(body.token).to.be.a('string');
+        pm.expect(body.user.role).to.eql('customer');
+      });
+      pm.environment.set('signup_token', body.token);
+      pm.environment.set('signup_id', body.user.id);

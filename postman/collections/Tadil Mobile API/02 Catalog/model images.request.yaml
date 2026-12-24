@@ -1,0 +1,15 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/customer/models/{{model_id}}/images'
+order: 4000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('model images listed', () => pm.response.to.have.status(200));
+      const images = pm.response.json();
+      pm.test('fixture model has an image and section', () => {
+        pm.expect(images.length).to.be.above(0);
+        pm.expect(images[0].sections.length).to.be.above(0);
+        pm.environment.set('section_id', images[0].sections[0].id);
+      });

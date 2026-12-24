@@ -1,0 +1,12 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/locations/cities/{{city_id}}/districts'
+order: 7000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('districts listed', () => pm.response.to.have.status(200));
+      const districts = pm.response.json();
+      pm.test('Riyadh has districts', () => pm.expect(districts.length).to.be.above(0));
+      pm.environment.set('district_id', districts[0].id);

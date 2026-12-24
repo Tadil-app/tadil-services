@@ -1,0 +1,9 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/locations/nearest'
+order: 4000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('missing coordinates rejected', () => pm.response.to.have.status(400));

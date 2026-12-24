@@ -1,0 +1,15 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/chat/{{order_id}}/TAILOR'
+order: 5000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('chat history returned', () => pm.response.to.have.status(200));
+      pm.test('history is a list', () => pm.expect(pm.response.json()).to.be.an('array'));

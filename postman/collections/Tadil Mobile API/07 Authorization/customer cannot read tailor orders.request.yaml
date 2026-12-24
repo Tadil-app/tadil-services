@@ -1,0 +1,14 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/tailor/{{tailor_id}}/orders'
+order: 1000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('customer blocked from tailor orders', () => pm.response.to.have.status(403));

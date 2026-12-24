@@ -1,0 +1,14 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/wallet/{{customer_id}}'
+order: 2000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{tailor_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('wallet is private', () => pm.response.to.have.status(403));

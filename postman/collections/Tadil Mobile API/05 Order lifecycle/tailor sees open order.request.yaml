@@ -1,0 +1,17 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/tailor/{{tailor_id}}/orders'
+order: 5000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{tailor_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('tailor orders listed', () => pm.response.to.have.status(200));
+      pm.test('open order offered to tailor', () => {
+        pm.expect(pm.response.json().some((item) => item.id === pm.environment.get('order_id'))).to.eql(true);
+      });

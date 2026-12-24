@@ -1,0 +1,30 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/auth/me'
+order: 1000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "firstName": "Lina",
+      "lastName": "Hassan",
+      "email": "lina.functional@tadil.test"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('profile updated', () => pm.response.to.have.status(200));
+      pm.test('updated names returned', () => {
+        const body = pm.response.json();
+        pm.expect(body.firstName).to.eql('Lina');
+        pm.expect(body.email).to.eql('lina.functional@tadil.test');
+      });

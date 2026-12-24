@@ -1,0 +1,31 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/auth/me/addresses'
+order: 3000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "cityId": 4,
+      "cityNameAr": "حميط",
+      "cityNameEn": "Humayt",
+      "cityNameBn": "Humayt",
+      "cityNameHi": "Humayt",
+      "cityNameUr": "Humayt",
+      "street": "Test St",
+      "latitude": 29.0,
+      "longitude": 35.0
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('unserved city address rejected', () => pm.response.to.have.status(400));

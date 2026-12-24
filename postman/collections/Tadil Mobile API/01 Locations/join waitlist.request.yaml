@@ -1,0 +1,20 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/locations/waitlist'
+order: 10000
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "cityId": 4,
+      "phone": "0599000199"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('waitlist accepted', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
+      pm.test('waitlist ok', () => pm.expect(pm.response.json().ok).to.eql(true));

@@ -1,0 +1,17 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/customer/delivery-fee?itemsTotal=80'
+order: 7000
+queryParams:
+  - key: itemsTotal
+    value: '80'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('delivery fee returned', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('fee payload is numeric', () => {
+        pm.expect(body.deliveryFee).to.be.a('number');
+        pm.expect(body.freeDeliveryThreshold).to.be.a('number');
+      });

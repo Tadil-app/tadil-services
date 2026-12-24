@@ -1,0 +1,25 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/auth/login'
+order: 7000
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "phone": "{{courier_phone}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('courier login', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('courier authenticated with seeded approval', () => {
+        pm.expect(body.status).to.eql('authenticated');
+        pm.expect(body.user.role).to.eql('courier');
+      });
+      pm.environment.set('courier_token', body.token);
+      pm.environment.set('courier_id', body.user.id);

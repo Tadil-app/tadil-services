@@ -1,0 +1,19 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/locations/waitlist'
+order: 11000
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "cityId": 3,
+      "phone": "0599000199"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('served city cannot join waitlist', () => pm.response.to.have.status(400));

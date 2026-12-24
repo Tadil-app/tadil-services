@@ -1,0 +1,12 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/customer/alterations'
+order: 5000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('alterations listed', () => pm.response.to.have.status(200));
+      pm.test('fixture alteration is present', () => {
+        pm.expect(pm.response.json().some((item) => item.englishName === 'Functional Hem')).to.eql(true);
+      });

@@ -1,0 +1,21 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/chat/upload'
+order: 6000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+body:
+  type: formdata
+  content:
+    - key: file
+      type: file
+      src: 'postman/fixtures/pixel.png'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('chat file uploaded', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
+      pm.test('file id returned', () => pm.expect(pm.response.text().replace(/"/g, '').length).to.be.above(0));

@@ -1,0 +1,62 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/customer/orders'
+order: 3000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "addressId": "{{address_id}}",
+      "items": [],
+      "customItems": [
+        {
+          "id": "{{item_id}}",
+          "price": 50,
+          "imageFileId": "{{uploaded_file_id}}",
+          "alterations": [
+            {
+              "id": "{{alteration_id}}",
+              "englishName": "Functional Hem",
+              "arabicName": "Functional Hem",
+              "urduName": "Functional Hem",
+              "hindiName": "Functional Hem",
+              "bengaliName": "Functional Hem",
+              "price": 50,
+              "customCoordinates": [{ "x": 10, "y": 12 }],
+              "informations": []
+            }
+          ]
+        }
+      ]
+    }
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      function uuid() {
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          const v = c === 'x' ? r : (r & 0x3) | 0x8;
+          return v.toString(16);
+        });
+      }
+      pm.environment.set('item_id', uuid());
+      pm.environment.set('alteration_id', uuid());
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('order created', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
+      const order = pm.response.json();
+      pm.test('checkout skip places the order for tailors', () => {
+        pm.expect(order.id).to.be.a('string');
+        pm.expect(order.status).to.eql('waitingForTailorAssignement');
+      });
+      pm.environment.set('order_id', order.id);

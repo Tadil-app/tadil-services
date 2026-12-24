@@ -1,0 +1,17 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/courier/{{courier_id}}/orders/{{order_id}}/shipping-label'
+order: 9000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{courier_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('shipping label returned', () => pm.response.to.have.status(200));
+      pm.test('label belongs to the order', () => {
+        pm.expect(pm.response.json().orderId).to.eql(pm.environment.get('order_id'));
+      });
