@@ -17,6 +17,7 @@ export const en = {
   },
   nav: {
     menu: "Menu",
+    admin: "Admin",
     informations: "Required informations",
     alterations: "Alterations",
     extras: "Extras",
