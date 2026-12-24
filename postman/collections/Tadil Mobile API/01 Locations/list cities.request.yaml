@@ -1,0 +1,16 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/locations/cities?search=Riyadh'
+order: 1000
+queryParams:
+  - key: search
+    value: 'Riyadh'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('cities listed', () => pm.response.to.have.status(200));
+      const cities = pm.response.json();
+      pm.test('Riyadh is present', () => {
+        pm.expect(cities.some((city) => city.id === 3 && city.englishName === 'Riyadh')).to.eql(true);
+      });

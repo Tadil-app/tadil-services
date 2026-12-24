@@ -1,0 +1,15 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/customer/alterations?sectionId={{section_id}}'
+order: 6000
+queryParams:
+  - key: sectionId
+    value: '{{section_id}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('section alterations listed', () => pm.response.to.have.status(200));
+      pm.test('section exposes the fixture alteration', () => {
+        pm.expect(pm.response.json().some((item) => item.englishName === 'Functional Hem')).to.eql(true);
+      });

@@ -1,0 +1,8 @@
+$kind: collection
+name: Tadil Mobile API
+description: Functional tests for the HTTP API served to the Tadil mobile app.
+auth:
+  type: noauth
+variables:
+  - key: base_url
+    value: 'http://localhost:4455/api'

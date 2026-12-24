@@ -1,0 +1,14 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/tailor/{{tailor_id}}/orders/{{order_id}}/mark-ready'
+order: 13000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{tailor_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('work marked ready', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));

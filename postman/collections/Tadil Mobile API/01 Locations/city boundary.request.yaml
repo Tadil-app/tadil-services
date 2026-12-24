@@ -1,0 +1,13 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/locations/cities/{{city_id}}/boundary'
+order: 8000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('city boundary returned', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('boundary is a polygon', () => {
+        pm.expect(['Polygon', 'MultiPolygon']).to.include(body.type);
+      });

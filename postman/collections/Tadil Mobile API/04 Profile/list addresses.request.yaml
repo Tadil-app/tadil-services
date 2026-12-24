@@ -1,0 +1,20 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/auth/me/addresses'
+order: 4000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('addresses listed', () => pm.response.to.have.status(200));
+      const addresses = pm.response.json();
+      pm.test('Riyadh address stored', () => {
+        const address = addresses.find((item) => item.cityId === 3);
+        pm.expect(address).to.be.an('object');
+        pm.environment.set('address_id', address.id);
+      });

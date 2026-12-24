@@ -1,0 +1,12 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/locations/cities/{{unserved_city_id}}/coverage'
+order: 6000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('coverage returned', () => pm.response.to.have.status(200));
+      pm.test('Humayt is not serviceable', () => {
+        pm.expect(pm.response.json().isServiceable).to.eql(false);
+      });

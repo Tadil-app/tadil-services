@@ -1,0 +1,17 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/tailor/{{tailor_id}}/orders/{{order_id}}/waybill'
+order: 19000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{tailor_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('waybill link returned', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('waybill url present', () => pm.expect(body.viewUrl).to.include('/api/waybill/'));
+      pm.environment.set('waybill_url', body.viewUrl);

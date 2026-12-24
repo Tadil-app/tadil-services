@@ -16,3 +16,8 @@
 
 ## Location
 `apps/tadil-mobile-api`
+
+## Functional tests
+HTTP coverage for the mobile app API is described in
+[Mobile API functional tests](./tadil-mobile-api-functional-tests.md).
+

@@ -1,0 +1,9 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/files/{{uploaded_file_id}}'
+order: 4000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('unsigned private file hidden', () => pm.response.to.have.status(404));

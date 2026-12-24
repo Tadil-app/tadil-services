@@ -1,0 +1,14 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/courier/{{courier_id}}/orders/{{order_id}}/deliver'
+order: 16000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{courier_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('dropoff to customer confirmed', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));

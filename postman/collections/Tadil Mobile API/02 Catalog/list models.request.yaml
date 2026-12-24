@@ -1,0 +1,15 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/customer/models'
+order: 1000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('models listed', () => pm.response.to.have.status(200));
+      const models = pm.response.json();
+      pm.test('fixture model is present', () => {
+        const model = models.find((item) => item.englishName === 'Functional Test Shirt');
+        pm.expect(model).to.be.an('object');
+        pm.environment.set('model_id', model.id);
+      });

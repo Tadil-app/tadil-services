@@ -1,0 +1,21 @@
+name: Local
+values:
+  - key: base_url
+    value: 'http://localhost:4455/api'
+    description: Mobile API base URL including the /api prefix
+  - key: customer_phone
+    value: '0599000101'
+  - key: tailor_phone
+    value: '0599000102'
+  - key: courier_phone
+    value: '0599000103'
+  - key: city_id
+    value: '3'
+    description: Riyadh, made serviceable by the functional-test fixtures
+  - key: unserved_city_id
+    value: '4'
+    description: Humayt, left without tailor or courier coverage
+  - key: riyadh_lat
+    value: '24.7136'
+  - key: riyadh_lng
+    value: '46.6753'

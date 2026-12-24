@@ -1,0 +1,19 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/locations/nearest?lat={{riyadh_lat}}&lng={{riyadh_lng}}'
+order: 3000
+queryParams:
+  - key: lat
+    value: '{{riyadh_lat}}'
+  - key: lng
+    value: '{{riyadh_lng}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('nearest city resolved', () => pm.response.to.have.status(200));
+      const city = pm.response.json();
+      pm.test('nearest served city is Riyadh', () => {
+        pm.expect(city.id).to.eql(3);
+        pm.expect(city.isServiceable).to.eql(true);
+      });

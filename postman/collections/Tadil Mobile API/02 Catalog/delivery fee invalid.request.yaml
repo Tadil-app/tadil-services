@@ -1,0 +1,12 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/customer/delivery-fee?itemsTotal=-1'
+order: 8000
+queryParams:
+  - key: itemsTotal
+    value: '-1'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('negative itemsTotal rejected', () => pm.response.to.have.status(400));

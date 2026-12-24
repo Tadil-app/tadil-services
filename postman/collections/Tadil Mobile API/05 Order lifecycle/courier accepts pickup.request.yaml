@@ -1,0 +1,17 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/courier/{{courier_id}}/orders/{{order_id}}/accept?isReturn=false'
+order: 8000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{courier_token}}'
+queryParams:
+  - key: isReturn
+    value: 'false'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('courier accepted pickup', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));

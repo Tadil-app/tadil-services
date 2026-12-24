@@ -1,0 +1,12 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/locations/cities/{{city_id}}/coverage'
+order: 5000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('coverage returned', () => pm.response.to.have.status(200));
+      pm.test('Riyadh is serviceable', () => {
+        pm.expect(pm.response.json().isServiceable).to.eql(true);
+      });

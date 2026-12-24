@@ -6,6 +6,7 @@ Welcome to the documentation for the Tadil platform. This `docs` folder contains
 
 - [Tadil Admin API](./tadil-api.md)
 - [Tadil Mobile API](./tadil-mobile-api.md)
+- [Mobile API functional tests](./tadil-mobile-api-functional-tests.md)
 - [Tadil Admin Web Client](./tadil-admin-web-client.md)
 - [Tadil Mobile App](./tadil-mobile-app.md)
 

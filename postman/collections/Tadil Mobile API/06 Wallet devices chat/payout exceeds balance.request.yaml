@@ -1,0 +1,21 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/wallet/{{tailor_id}}/payout'
+order: 2000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{tailor_token}}'
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    { "amount": 999999 }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('overdraft payout rejected', () => pm.expect(pm.response.code).to.be.oneOf([400, 500]));

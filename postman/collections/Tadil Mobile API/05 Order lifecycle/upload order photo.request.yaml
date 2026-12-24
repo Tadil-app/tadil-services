@@ -1,0 +1,25 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/customer/files/upload'
+order: 1000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+body:
+  type: formdata
+  content:
+    - key: file
+      type: file
+      src: 'postman/fixtures/pixel.png'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('photo uploaded', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
+      const raw = pm.response.text().replace(/^"|"$/g, '');
+      pm.test('signed file url returned', () => pm.expect(raw).to.include('/api/files/'));
+      pm.environment.set('uploaded_file_url', raw);
+      const fileId = decodeURIComponent(raw.split('/api/files/')[1].split('?')[0]);
+      pm.environment.set('uploaded_file_id', fileId);

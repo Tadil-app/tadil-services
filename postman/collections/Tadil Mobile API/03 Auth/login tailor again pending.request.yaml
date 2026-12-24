@@ -1,0 +1,19 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/auth/login'
+order: 6000
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "phone": "{{tailor_phone}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('second tailor login asks for approval', () => pm.response.to.have.status(200));
+      pm.test('tailor login is pending', () => pm.expect(pm.response.json().status).to.eql('pending'));

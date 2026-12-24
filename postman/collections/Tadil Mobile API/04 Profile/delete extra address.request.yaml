@@ -1,0 +1,17 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/auth/me/addresses'
+order: 7000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('addresses listed', () => pm.response.to.have.status(200));
+      const extra = pm.response.json().find((item) => item.street === 'King Fahd Rd' || item.streetEn === 'King Fahd Rd');
+      pm.test('extra address found', () => pm.expect(extra).to.be.an('object'));
+      pm.environment.set('extra_address_id', extra.id);

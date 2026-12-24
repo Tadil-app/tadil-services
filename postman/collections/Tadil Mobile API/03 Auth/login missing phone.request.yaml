@@ -1,0 +1,16 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/auth/login'
+order: 1000
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('missing phone rejected', () => pm.expect(pm.response.code).to.be.oneOf([400, 500]));

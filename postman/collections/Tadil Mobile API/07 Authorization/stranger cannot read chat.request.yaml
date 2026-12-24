@@ -1,0 +1,14 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/chat/{{order_id}}/TAILOR'
+order: 3000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{signup_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('unrelated user blocked from chat', () => pm.response.to.have.status(403));

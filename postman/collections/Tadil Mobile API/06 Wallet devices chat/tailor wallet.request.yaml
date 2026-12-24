@@ -1,0 +1,19 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/wallet/{{tailor_id}}'
+order: 1000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{tailor_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('wallet returned', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('completed order credited the tailor', () => {
+        pm.expect(body.balance).to.be.a('number');
+        pm.expect(body.balance).to.be.above(0);
+      });

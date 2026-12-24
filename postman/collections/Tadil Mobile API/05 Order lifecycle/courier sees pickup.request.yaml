@@ -1,0 +1,17 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/courier/{{courier_id}}/orders'
+order: 7000
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{courier_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('courier orders listed', () => pm.response.to.have.status(200));
+      pm.test('pickup offered to courier', () => {
+        pm.expect(pm.response.json().some((item) => item.id === pm.environment.get('order_id'))).to.eql(true);
+      });

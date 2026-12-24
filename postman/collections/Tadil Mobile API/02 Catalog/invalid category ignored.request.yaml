@@ -1,0 +1,12 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/customer/models?category=undefined'
+order: 3000
+queryParams:
+  - key: category
+    value: 'undefined'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('invalid category does not 500', () => pm.response.to.have.status(200));
