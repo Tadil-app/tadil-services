@@ -34,7 +34,6 @@
     <OrdersTable
       :orders="orders"
       :is-loading="isLoading"
-      :available-tailors="availableTailors"
       @refresh="fetchOrders"
     />
 
@@ -52,14 +51,12 @@ import { ref, reactive, onMounted, watch, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { apiClient, type DisplayOrderDTO, type DisplayUserDTO } from "@/integration";
 import { useI18n } from "vue-i18n";
-import { useLocalizedCityComposable } from "@/composables";
 import OrdersFilters, { type OrdersFilterState } from "./components/OrdersFilters.vue";
 import OrdersTable from "./components/OrdersTable.vue";
 import { Pagination } from "@/components";
 import { can } from "@/auth";
 
 const { t } = useI18n();
-const { cityLabel } = useLocalizedCityComposable();
 const route = useRoute();
 const router = useRouter();
 
@@ -106,10 +103,6 @@ const userLabel = (u: DisplayUserDTO) => `${u.firstName} ${u.lastName}`;
 const tailorOptions = computed(() => tailors.value.map((u) => ({ key: u.id, label: userLabel(u) })));
 const courierOptions = computed(() => couriers.value.map((u) => ({ key: u.id, label: userLabel(u) })));
 const customerOptions = computed(() => customers.value.map((u) => ({ key: u.id, label: userLabel(u) })));
-
-const availableTailors = computed(() =>
-  tailors.value.map((user: DisplayUserDTO) => ({ key: user.id, label: `${user.firstName} ${user.lastName} (${cityLabel(user) || 'No City'})` }))
-);
 
 const searchTailors = async (search: string) => {
   if (!can("tailors.read")) return;

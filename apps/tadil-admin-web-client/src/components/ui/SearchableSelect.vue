@@ -4,6 +4,7 @@
       @hide="onHide"
       @shown="onShown"
       :matchTriggerContentWidth="matchTriggerContentWidth"
+      :append-to="popupParent"
     >
     <template #trigger>
       <button
@@ -121,6 +122,9 @@ const emit = defineEmits<{
   // Emitted with both key and label so the parent can persist the chosen label.
   (e: "selected", value: { key: string; label: string }): void;
 }>();
+
+// Attached to the body so a scrolling parent such as Modal does not clip it.
+const popupParent = () => document.body;
 
 const searchText = ref("");
 const searchInput = ref<HTMLInputElement | null>(null);

@@ -1,5 +1,5 @@
 <template>
-  <Modal v-model="isOpen" @close-modal="closeModal">
+  <Modal v-model="isOpen" class="w-[520px] max-w-[95vw]" @close-modal="closeModal">
     <div class="space-y-4">
       <h1 class="text-xl font-bold">{{ $t("orders.assignModal.title") }}</h1>
       <p class="text-sm text-muted-foreground">
@@ -8,10 +8,15 @@
       
       <div class="space-y-1.5">
         <InputLabel>{{ $t("orders.assignModal.selectLabel") }}</InputLabel>
-        <SelectMenu
+        <SearchableSelect
           v-model="tailorToAssign"
-          :options="availableTailors"
+          :options="tailorOptions"
+          :selected-label="tailorLabel"
+          :is-loading="isLoadingTailors"
+          :clearable="false"
           placeholder="orders.assignModal.selectPlaceholder"
+          @search="searchTailors"
+          @selected="tailorLabel = $event.label"
         />
       </div>
 
@@ -28,28 +33,50 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { Modal, Button, InputLabel, SelectMenu } from "@/components";
+import { Modal, Button, InputLabel, SearchableSelect } from "@/components";
 import { Loader2 } from "lucide-vue-next";
 import { apiClient, type DisplayOrderDTO } from "@/integration";
 import { can } from "@/auth";
+import { useLocalizedCityComposable } from "@/composables";
 
 const isOpen = defineModel<boolean>();
 
 const props = defineProps<{
   selectedOrder: DisplayOrderDTO | null;
-  availableTailors: { key: string; label: string }[];
 }>();
 
 const emit = defineEmits<{
   (e: "assigned"): void;
 }>();
 
+const { cityLabel } = useLocalizedCityComposable();
+
 const tailorToAssign = ref("");
+const tailorLabel = ref("");
+const tailorOptions = ref<{ key: string; label: string }[]>([]);
+const isLoadingTailors = ref(false);
 const isProcessing = ref(false);
 
 const closeModal = () => {
   isOpen.value = false;
   tailorToAssign.value = "";
+  tailorLabel.value = "";
+};
+
+const searchTailors = async (search: string) => {
+  if (!can("tailors.read")) return;
+  isLoadingTailors.value = true;
+  try {
+    const res = await apiClient.tailorsControllerGetTailors({ search, pageSize: 20 });
+    tailorOptions.value = res.data.data.map((user) => ({
+      key: user.id,
+      label: `${user.firstName} ${user.lastName} (${cityLabel(user) || "No City"})`,
+    }));
+  } catch (error) {
+    console.error("Failed to search tailors", error);
+  } finally {
+    isLoadingTailors.value = false;
+  }
 };
 
 const handleAssign = async () => {
