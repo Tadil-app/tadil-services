@@ -72,6 +72,7 @@
 
 <script setup lang="ts">
 import { SelectMenu, SearchableSelect, TextInput, Button } from "@/components";
+import { createDefaultFilters } from "./defaultFilters";
 
 export interface OrderNotificationsFilterState {
   search: string;
@@ -109,16 +110,7 @@ const emit = defineEmits<{
 }>();
 
 const resetFilters = () => {
-  filters.value = {
-    search: "",
-    event: "all",
-    reaction: "all",
-    status: "all",
-    tailorId: "",
-    courierId: "",
-    dateFrom: "",
-    dateTo: "",
-  };
+  filters.value = createDefaultFilters();
   emit("reset");
 };
 </script>
