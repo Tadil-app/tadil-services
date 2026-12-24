@@ -18,6 +18,12 @@ export interface LoginResponse {
   message?: string;
 }
 
+/**
+ * An approval that is never used must not open the account weeks later. This
+ * also retires approvals left in the database from before they were single-use.
+ */
+const APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
+
 export class LoginUseCase {
   constructor(
     private readonly _usersRepository: UsersRepository,
@@ -58,7 +64,10 @@ export class LoginUseCase {
     }
 
     // For Tailors and Couriers
-    if (user.loginToken) {
+    const hasExpiredApproval =
+      !!user.loginToken && !this._isApprovalFresh(user.loginToken);
+
+    if (user.loginToken && !hasExpiredApproval) {
       // The stored token marks one admin approval, good for one login. Clear it
       // with null: Prisma skips undefined, which left every later login
       // (after logout or reinstall) approved without a new request.
@@ -76,13 +85,23 @@ export class LoginUseCase {
       return { status: 'pending', message: 'Your login request is still pending admin approval.' };
     }
 
-    // Otherwise, initiate a new login request
+    // Otherwise, initiate a new login request, dropping any expired approval
     await this._usersRepository.updateUser({
       ...user,
       loginRequestStatus: LOGIN_REQUEST_STATUS.PENDING,
+      loginToken: null,
     });
 
     return { status: 'pending', message: 'Login request sent to admin. Please wait for approval.' };
+  }
+
+  /** The approval is a JWT, so its `iat` is the time the admin approved. */
+  private _isApprovalFresh(approval: string): boolean {
+    const payload = jwt.decode(approval);
+    if (!payload || typeof payload === 'string' || typeof payload.iat !== 'number') {
+      return false;
+    }
+    return Date.now() - payload.iat * 1000 < APPROVAL_TTL_MS;
   }
 
   private _generateToken(user: User): string {
