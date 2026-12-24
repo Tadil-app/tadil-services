@@ -22,3 +22,4 @@ Welcome to the documentation for the Tadil platform. This `docs` folder contains
 
 - [Staff authentication and Keycloak migration](./staff-authentication.md)
 - [Staff permission matrix](./staff-permissions.md)
+- [Data audit log](./audit-log.md)

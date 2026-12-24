@@ -83,6 +83,7 @@ export const hiAccessMessages = {
       settings: 'सेटिंग्स',
       staff: 'स्टाफ खाते',
       roles: 'भूमिकाएँ',
+      audit_logs: 'गतिविधि लॉग',
     },
     actions: {
       read: 'पेज देखें',
@@ -311,6 +312,7 @@ export const bnAccessMessages = {
       settings: 'সেটিংস',
       staff: 'স্টাফ অ্যাকাউন্ট',
       roles: 'ভূমিকা',
+      audit_logs: 'কার্যকলাপ লগ',
     },
     actions: {
       read: 'পেজ দেখুন',
@@ -538,6 +540,7 @@ export const urAccessMessages = {
       settings: 'ترتیبات',
       staff: 'عملے کے اکاؤنٹس',
       roles: 'کردار',
+      audit_logs: 'سرگرمی لاگ',
     },
     actions: {
       read: 'صفحہ دیکھیں',

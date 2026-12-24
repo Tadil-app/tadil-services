@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { withAuditContext } from './auditContext';
 
 export class DbClient extends PrismaClient {
   constructor(databaseUrl: string) {
@@ -9,5 +10,6 @@ export class DbClient extends PrismaClient {
         },
       },
     });
+    return withAuditContext(this);
   }
 }

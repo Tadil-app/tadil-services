@@ -8,6 +8,7 @@ export * from "./orders/displayOrder.dto";
 export * from "./orders/displayOrderDetails.dto";
 export * from "./orders/paginatedOrders.dto";
 export * from "./orders/orderRequestNotifications.dto";
+export * from "./audit/auditLog.dto";
 
 export enum ContentType {
   Json = "application/json",

@@ -75,6 +75,7 @@ import {
   Settings,
   MapPinned,
   Bell,
+  History,
 } from 'lucide-vue-next';
 import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -189,6 +190,12 @@ const navSections = computed(() => {
           label: t('access.roles'),
           icon: ShieldCheck,
           permission: 'roles.read',
+        },
+        {
+          path: '/audit-logs',
+          label: t('access.resources.audit_logs'),
+          icon: History,
+          permission: 'audit_logs.read',
         },
       ],
     },

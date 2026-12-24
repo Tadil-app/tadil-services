@@ -4,6 +4,7 @@ import { en, ar, hi, bn, ur } from './locales';
 import { accessEn, accessAr } from './access-messages';
 import { authEn, authAr } from './auth-messages';
 import { staffEn, staffAr } from './staff-messages';
+import { auditEn, auditAr, auditHi, auditBn, auditUr } from './audit-messages';
 import {
   hiAccessMessages,
   bnAccessMessages,
@@ -26,11 +27,12 @@ const i18n = createI18n({
     : 'ar',
   fallbackLocale: 'en',
   messages: {
-    en: { ...en, ...authEn, access: accessEn, staff: staffEn },
-    ar: { ...ar, ...authAr, access: accessAr, staff: staffAr },
+    en: { ...en, ...authEn, access: accessEn, staff: staffEn, audit: auditEn },
+    ar: { ...ar, ...authAr, access: accessAr, staff: staffAr, audit: auditAr },
     hi: {
       ...hi,
       ...hiAccessMessages,
+      audit: auditHi,
       nav: {
         ...hi.nav,
         tailors: 'दर्जी',
@@ -42,6 +44,7 @@ const i18n = createI18n({
     bn: {
       ...bn,
       ...bnAccessMessages,
+      audit: auditBn,
       nav: {
         ...bn.nav,
         tailors: 'দর্জি',
@@ -53,6 +56,7 @@ const i18n = createI18n({
     ur: {
       ...ur,
       ...urAccessMessages,
+      audit: auditUr,
       nav: {
         ...ur.nav,
         tailors: 'درزی',

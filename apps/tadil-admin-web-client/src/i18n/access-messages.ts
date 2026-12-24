@@ -72,6 +72,7 @@ export const accessEn = {
     settings: 'Settings',
     staff: 'Staff accounts',
     roles: 'Roles',
+    audit_logs: 'Activity log',
   },
   actions: {
     read: 'View page',
@@ -157,6 +158,7 @@ export const accessAr: typeof accessEn = {
     settings: 'الإعدادات',
     staff: 'حسابات فريق العمل',
     roles: 'الأدوار',
+    audit_logs: 'سجل العمليات',
   },
   actions: {
     read: 'عرض الصفحة',
