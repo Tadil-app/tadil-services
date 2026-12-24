@@ -5,7 +5,9 @@ on:
 
 jobs:
   build-and-sign:
-    runs-on: macos-latest # Uses GitHub's hosted Mac environment
+    # macos-latest is arm64. Those machines are short right now: GitHub cancels
+    # the job after 15 minutes without starting it. Intel is a separate pool.
+    runs-on: macos-26-intel
 
     defaults:
       run:
