@@ -17,6 +17,7 @@ export const ur = {
   },
   nav: {
     menu: "مینو",
+    admin: "ایڈمن",
     informations: "مطلوبہ معلومات",
     alterations: "تبدیلیاں",
     extras: "اضافہ",

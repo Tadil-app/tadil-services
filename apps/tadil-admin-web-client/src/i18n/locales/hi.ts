@@ -17,6 +17,7 @@ export const hi = {
   },
   nav: {
     menu: "मेनू",
+    admin: "एडमिन",
     informations: "आवश्यक जानकारी",
     alterations: "बदलाव",
     extras: "अतिरिक्त",

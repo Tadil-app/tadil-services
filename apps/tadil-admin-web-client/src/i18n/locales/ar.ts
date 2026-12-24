@@ -17,6 +17,7 @@ export const ar = {
   },
   nav: {
     menu: "القائمة",
+    admin: "الإدارة",
     informations: "البيانات المطلوبة",
     alterations: "التعديلات",
     extras: "إضافات",

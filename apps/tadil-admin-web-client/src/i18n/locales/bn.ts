@@ -17,6 +17,7 @@ export const bn = {
   },
   nav: {
     menu: "মেনু",
+    admin: "অ্যাডমিন",
     informations: "প্রয়োজনীয় তথ্য",
     alterations: "পরিবর্তনসমূহ",
     extras: "অতিরিক্ত",
