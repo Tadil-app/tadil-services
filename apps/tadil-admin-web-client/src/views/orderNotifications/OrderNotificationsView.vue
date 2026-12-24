@@ -160,6 +160,7 @@ import OrderDetailsModal from "@/views/orders/components/OrderDetailsModal.vue";
 import OrderNotificationsFilters, {
   type OrderNotificationsFilterState,
 } from "./components/OrderNotificationsFilters.vue";
+import { createDefaultFilters } from "./components/defaultFilters";
 
 const { t } = useI18n();
 const { cityLabel, districtLabel } = useLocalizedCityComposable();
@@ -172,16 +173,7 @@ const total = ref(0);
 const isDetailsOpen = ref(false);
 const selectedOrderId = ref<string | null>(null);
 
-const filters = ref<OrderNotificationsFilterState>({
-  search: "",
-  event: "all",
-  reaction: "all",
-  status: "all",
-  tailorId: "",
-  courierId: "",
-  dateFrom: "",
-  dateTo: "",
-});
+const filters = ref<OrderNotificationsFilterState>(createDefaultFilters());
 
 const selectedLabels = reactive({ tailor: "", courier: "" });
 const tailors = ref<DisplayUserDTO[]>([]);
