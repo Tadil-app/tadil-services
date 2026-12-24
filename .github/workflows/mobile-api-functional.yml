@@ -71,6 +71,9 @@ jobs:
       - name: Install Postman CLI
         run: npm install -g postman-cli
 
+      - name: Generate Prisma client
+        run: npm run db-generate
+
       - name: Run mobile API functional tests
         run: npm run test:mobile-api:functional
 

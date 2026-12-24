@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PrismaClient } from '@prisma/client';
+
+let PrismaClient;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEST_DB_NAME = 'tadil_mobile_api_functional_test';
@@ -120,6 +121,12 @@ async function cityCount(databaseUrl) {
   }
 }
 
+async function loadPrismaClient() {
+  if (!PrismaClient) {
+    ({ PrismaClient } = await import('@prisma/client'));
+  }
+}
+
 async function main() {
   loadDotEnv();
 
@@ -131,7 +138,6 @@ async function main() {
     process.env.MOBILE_API_FUNCTIONAL_DB || withDatabase(sourceDb, TEST_DB_NAME);
 
   assertIsolatedDatabase(testDbUrl);
-  await ensureDatabase(adminUrl, TEST_DB_NAME);
 
   const env = {
     TADIL_DB: testDbUrl,
@@ -153,6 +159,8 @@ async function main() {
   mkdirSync(join(root, 'test-output/mobile-api-functional'), { recursive: true });
 
   await run('npx', ['prisma', 'generate', '--schema=./libs/infra/tadil-database/prisma/schema.prisma'], env);
+  await loadPrismaClient();
+  await ensureDatabase(adminUrl, TEST_DB_NAME);
   await run('npx', ['prisma', 'migrate', 'deploy', '--schema=./libs/infra/tadil-database/prisma/schema.prisma'], env);
 
   if ((await cityCount(testDbUrl)) === 0) {
