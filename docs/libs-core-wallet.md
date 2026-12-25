@@ -35,7 +35,8 @@ Checkout shows it from `GET /customer/delivery-fee?itemsTotal=`.
 Upon `confirmReceipt` by the Customer (`ConfirmReceiptUseCase`), with the settings at that moment:
 1. Tailor: their rate (own, else global) x the items total (`totalPrice - deliveryFee`).
 2. Each driver: the base payout per trip. A driver who did both trips is paid twice.
-3. `CreditOrderEarningUseCase` adds each amount to the wallet and logs an `EARNING` transaction.
+3. `CreditOrderEarningUseCase` adds each amount to the wallet and logs an `EARNING` transaction. Each credit uses a stable reference (`ERN-{orderId}-tailor|pickup|return`), so a retry cannot pay the same leg twice. A repeated `confirmReceipt` on an already closed order succeeds and only fills missing credits.
+4. A worker can have only one `PENDING` payout. Fulfilling or rejecting the same request twice is a no-op.
 
 Tailor and driver order screens show the same amounts as `myEarning` (`apps/tadil-mobile-api/src/app/common/earnings.ts`).
 

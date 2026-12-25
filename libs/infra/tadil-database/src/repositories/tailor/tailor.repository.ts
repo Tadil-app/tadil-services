@@ -7,7 +7,7 @@ export class PrismaTailorRepository implements TailorRepository {
 
   async acceptOrder(tailorId: string, orderId: string): Promise<boolean> {
     // One conditional write: of two tailors accepting at once, only one wins.
-    return this._transition(
+    const accepted = await this._transition(
       orderId,
       {
         status: OrderStatus.waitingForTailorAssignement,
@@ -17,9 +17,17 @@ export class PrismaTailorRepository implements TailorRepository {
       OrderStatus.waitingForCourierAssignement,
       { assignedTailorId: tailorId }
     );
+    if (accepted) return true;
+    return this._assignedToTailor(tailorId, orderId);
   }
 
   async declineOrder(tailorId: string, orderId: string): Promise<void> {
+    const alreadyDeclined = await this._db.order.findFirst({
+      where: { id: orderId, rejectedTailors: { some: { id: tailorId } } },
+      select: { id: true },
+    });
+    if (alreadyDeclined) return;
+
     await this._db.order.update({
       where: {
         id: orderId,
@@ -33,7 +41,7 @@ export class PrismaTailorRepository implements TailorRepository {
   }
 
   async confirmReceipt(tailorId: string, orderId: string): Promise<boolean> {
-    return this._transition(
+    const confirmed = await this._transition(
       orderId,
       {
         assignedTailorId: tailorId,
@@ -41,10 +49,18 @@ export class PrismaTailorRepository implements TailorRepository {
       },
       OrderStatus.inProgress
     );
+    if (confirmed) return true;
+    return this._tailorOrderIn(tailorId, orderId, [
+      OrderStatus.inProgress,
+      OrderStatus.waitingForReturnCourierAssignement,
+      OrderStatus.waitingForPickupFromTailor,
+      OrderStatus.waitingForDropoffToCustomer,
+      OrderStatus.done,
+    ]);
   }
 
   async markReady(tailorId: string, orderId: string): Promise<boolean> {
-    return this._transition(
+    const ready = await this._transition(
       orderId,
       {
         assignedTailorId: tailorId,
@@ -52,6 +68,33 @@ export class PrismaTailorRepository implements TailorRepository {
       },
       OrderStatus.waitingForReturnCourierAssignement
     );
+    if (ready) return true;
+    return this._tailorOrderIn(tailorId, orderId, [
+      OrderStatus.waitingForReturnCourierAssignement,
+      OrderStatus.waitingForPickupFromTailor,
+      OrderStatus.waitingForDropoffToCustomer,
+      OrderStatus.done,
+    ]);
+  }
+
+  private async _assignedToTailor(tailorId: string, orderId: string): Promise<boolean> {
+    const order = await this._db.order.findFirst({
+      where: { id: orderId, assignedTailorId: tailorId },
+      select: { id: true },
+    });
+    return !!order;
+  }
+
+  private async _tailorOrderIn(
+    tailorId: string,
+    orderId: string,
+    statuses: OrderStatus[]
+  ): Promise<boolean> {
+    const order = await this._db.order.findFirst({
+      where: { id: orderId, assignedTailorId: tailorId, status: { in: statuses } },
+      select: { id: true },
+    });
+    return !!order;
   }
 
   /** Moves the order to `status` only if it still matches `where`. */

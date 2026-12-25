@@ -21,7 +21,15 @@ export interface Chat {
 
 export interface ChatRepository {
   getChat(orderId: string, channel: MessageChannel): Promise<Chat | undefined>;
-  addMessage(orderId: string, channel: MessageChannel, message: ChatMessage): Promise<void>;
+  /**
+   * Appends `message` unless a message with the same id is already stored.
+   * `created` is false on a retry so callers can skip a second broadcast.
+   */
+  addMessage(
+    orderId: string,
+    channel: MessageChannel,
+    message: ChatMessage
+  ): Promise<{ created: boolean; message: ChatMessage }>;
   deleteMessage(orderId: string, channel: MessageChannel, messageId: string, senderId: string): Promise<void>;
   editMessage(orderId: string, channel: MessageChannel, messageId: string, senderId: string, newContent: string): Promise<void>;
 }

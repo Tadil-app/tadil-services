@@ -22,8 +22,8 @@
 ```
 
 ## Logic
-- `SendMessageUseCase`: Handles the validation and saving of new messages.
-- `ChatRepository`: Interface for database interactions, ensuring all messages for a specific order and channel are grouped and persisted correctly.
+- `SendMessageUseCase`: Handles the validation and saving of new messages. The client may send a `clientMessageId`; a retry with the same id returns the stored message and does not insert a second copy.
+- `ChatRepository`: Interface for database interactions, ensuring all messages for a specific order and channel are grouped and persisted correctly. Appends run in a transaction so two sends cannot overwrite each other.
 
 ## Location
 `libs/core/tadil-chat`

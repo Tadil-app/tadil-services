@@ -150,9 +150,8 @@ export const useCartStore = defineStore("cart", () => {
   }
 
   async function createOrder(addressId: string) {
-    const localFilePathsToDelete: string[] = [];
-
-    // 1. Process custom items and upload local images
+    // 1. Process custom items and upload local images. Keep the remote URLs
+    // on the cart so a retry does not need the local files again.
     const processedItems = await Promise.all(
       items.value.map(async (item) => {
         if (!item.model.id.startsWith("custom-")) {
@@ -174,11 +173,11 @@ export const useCartStore = defineStore("cart", () => {
           const file = new File([blob], path, { type: blob.type });
           const { data: remoteUrl } = await apiClient.customerControllerUploadFile({ file });
           model.thumbnailImageUrl = remoteUrl;
-          localFilePathsToDelete.push(path);
+          item.model.thumbnailImageUrl = remoteUrl;
         }
 
         await Promise.all(
-          configuration.modelImages.map(async (img) => {
+          configuration.modelImages.map(async (img, index) => {
             if (img.imageUrl.startsWith("file://")) {
               const path = img.imageUrl.split("/").pop()!;
               const { data: base64Data } = await Filesystem.readFile({
@@ -189,7 +188,7 @@ export const useCartStore = defineStore("cart", () => {
               const file = new File([blob], path, { type: blob.type });
               const { data: remoteUrl } = await apiClient.customerControllerUploadFile({ file });
               img.imageUrl = remoteUrl;
-              if (!localFilePathsToDelete.includes(path)) localFilePathsToDelete.push(path);
+              item.configuration.modelImages[index].imageUrl = remoteUrl;
             }
           })
         );
@@ -197,6 +196,7 @@ export const useCartStore = defineStore("cart", () => {
         return { model, configuration };
       })
     );
+    await saveCart();
 
     const predefinedItems = processedItems.filter(
       ({ model }) => !model.id.startsWith("custom-")
@@ -213,9 +213,6 @@ export const useCartStore = defineStore("cart", () => {
               const alterations = await Promise.all(
                 sec.alterations.map(async (alt) => {
                   const mapped = await mapAlterationForOrder(alt);
-                  if (mapped.localVoicePath) {
-                    localFilePathsToDelete.push(mapped.localVoicePath);
-                  }
                   return mapped.payload;
                 })
               );
@@ -255,9 +252,6 @@ export const useCartStore = defineStore("cart", () => {
             img.sections.flatMap((sec) =>
               sec.alterations.map(async (alt) => {
                 const mapped = await mapAlterationForOrder(alt);
-                if (mapped.localVoicePath) {
-                  localFilePathsToDelete.push(mapped.localVoicePath);
-                }
                 return {
                   ...mapped.payload,
                   customCoordinates: sec.coordinates,
@@ -280,27 +274,75 @@ export const useCartStore = defineStore("cart", () => {
       addressId,
       items: predefinedPayload,
       customItems: customPayload,
+      checkoutKey: await getOrCreateCheckoutKey(),
     };
 
     const { data } = await apiClient.customerControllerCreateOrder(payload);
-
-    for (const path of localFilePathsToDelete) {
-      try {
-        await Filesystem.deleteFile({
-          path,
-          directory: Directory.Data,
-        });
-      } catch (e) {
-        console.warn("Failed to delete local file", path, e);
-      }
-    }
-
     return data;
+  }
+
+  function cartFingerprint(): string {
+    return JSON.stringify(
+      items.value.map((item) => [item.id, item.configuration])
+    );
+  }
+
+  async function getOrCreateCheckoutKey(): Promise<string> {
+    const fingerprint = cartFingerprint();
+    const [{ value: key }, { value: storedFingerprint }] = await Promise.all([
+      Preferences.get({ key: "checkoutKey" }),
+      Preferences.get({ key: "checkoutFingerprint" }),
+    ]);
+    if (key && storedFingerprint === fingerprint) return key;
+
+    const next = uuidv4();
+    await Preferences.set({ key: "checkoutKey", value: next });
+    await Preferences.set({ key: "checkoutFingerprint", value: fingerprint });
+    return next;
+  }
+
+  async function clearCheckoutKey() {
+    await Preferences.remove({ key: "checkoutKey" });
+    await Preferences.remove({ key: "checkoutFingerprint" });
+  }
+
+  async function rememberPendingOrder(order: {
+    id: string;
+    reference: string;
+    totalPrice: number;
+  }) {
+    await Preferences.set({ key: "pendingOrderId", value: order.id });
+    await Preferences.set({ key: "pendingOrderReference", value: order.reference });
+    await Preferences.set({
+      key: "pendingOrderTotal",
+      value: String(order.totalPrice),
+    });
+  }
+
+  async function readPendingOrder(): Promise<{
+    id: string;
+    reference: string;
+    totalPrice: number;
+  } | null> {
+    const [{ value: id }, { value: reference }, { value: totalPrice }] =
+      await Promise.all([
+        Preferences.get({ key: "pendingOrderId" }),
+        Preferences.get({ key: "pendingOrderReference" }),
+        Preferences.get({ key: "pendingOrderTotal" }),
+      ]);
+    if (!id) return null;
+    return {
+      id,
+      reference: reference || "",
+      totalPrice: Number(totalPrice || 0),
+    };
   }
 
   async function clearPendingOrder() {
     await Preferences.remove({ key: "pendingOrderId" });
     await Preferences.remove({ key: "pendingOrderReference" });
+    await Preferences.remove({ key: "pendingOrderTotal" });
+    await clearCheckoutKey();
   }
 
   async function confirmPayment(paymentId: string, orderId?: string) {
@@ -338,6 +380,11 @@ export const useCartStore = defineStore("cart", () => {
     return status;
   }
 
+  async function finishCashCheckout() {
+    await clearPendingOrder();
+    await clearCart();
+  }
+
   return {
     items,
     itemsCount,
@@ -351,6 +398,9 @@ export const useCartStore = defineStore("cart", () => {
     createOrder,
     confirmPayment,
     reconcilePendingOrder,
+    rememberPendingOrder,
+    readPendingOrder,
+    finishCashCheckout,
     deleteLocalVoiceFile,
   };
 });

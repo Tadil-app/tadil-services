@@ -32,7 +32,15 @@ export class PrismaCourierRepository implements CourierRepository {
           [isReturn ? 'assignedReturnCourierId' : 'assignedCourierId']: courierId,
         },
       });
-      if (result.count === 0) return false;
+      if (result.count === 0) {
+        const alreadyAssigned = await db.order.findFirst({
+          where: isReturn
+            ? { id: orderId, assignedReturnCourierId: courierId }
+            : { id: orderId, assignedCourierId: courierId },
+          select: { id: true },
+        });
+        return !!alreadyAssigned;
+      }
 
       await db.orderStatusHistory.create({ data: { orderId, status: nextStatus } });
       return true;
@@ -40,6 +48,14 @@ export class PrismaCourierRepository implements CourierRepository {
   }
 
   async declineAssignment(courierId: string, orderId: string, isReturn: boolean): Promise<void> {
+    const alreadyDeclined = await this._db.order.findFirst({
+      where: isReturn
+        ? { id: orderId, rejectedReturnCouriers: { some: { id: courierId } } }
+        : { id: orderId, rejectedCouriers: { some: { id: courierId } } },
+      select: { id: true },
+    });
+    if (alreadyDeclined) return;
+
     await this._db.order.update({
       where: { id: orderId },
       data: {
@@ -84,7 +100,34 @@ export class PrismaCourierRepository implements CourierRepository {
         return true;
       }
 
-      return false;
+      const alreadyPickedUp = await db.order.findFirst({
+        where: {
+          id: orderId,
+          OR: [
+            {
+              assignedCourierId: courierId,
+              status: {
+                in: [
+                  OrderStatus.waitingForDropoffToTailor,
+                  OrderStatus.inProgress,
+                  OrderStatus.waitingForReturnCourierAssignement,
+                  OrderStatus.waitingForPickupFromTailor,
+                  OrderStatus.waitingForDropoffToCustomer,
+                  OrderStatus.done,
+                ],
+              },
+            },
+            {
+              assignedReturnCourierId: courierId,
+              status: {
+                in: [OrderStatus.waitingForDropoffToCustomer, OrderStatus.done],
+              },
+            },
+          ],
+        },
+        select: { id: true },
+      });
+      return !!alreadyPickedUp;
     });
   }
 

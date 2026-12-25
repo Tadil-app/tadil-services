@@ -201,6 +201,8 @@ export interface CreateOrderDto {
   addressId: string;
   items: any[];
   customItems: any[];
+  /** Client checkout attempt. A retry with the same key returns the same order. */
+  checkoutKey?: string;
 }
 
 export interface RegisterDeviceDto {

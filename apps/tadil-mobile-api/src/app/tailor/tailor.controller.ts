@@ -109,6 +109,9 @@ export class TailorController {
         select: { id: true },
       }));
     if (!offered) {
+      // A retry after this tailor already accepted must succeed, without
+      // notifying drivers a second time.
+      if (await this._assignedToTailor(tailorId, orderId)) return;
       throw new ConflictException('This order is no longer available');
     }
 
@@ -191,6 +194,10 @@ export class TailorController {
   ) {
     this._assertTailor(req, tailorId);
 
+    const before = await this._dataReader.queries.order.findFirst({
+      where: { id: orderId, assignedTailorId: tailorId },
+      select: { status: true },
+    });
     const ready = await this._markReadyUseCase.execute({ tailorId, orderId });
     if (!ready) {
       throw new ForbiddenException(
@@ -198,7 +205,10 @@ export class TailorController {
       );
     }
     // Drivers of the area can now bring it back to the customer.
-    this._orderNotifier.orderStatusChanged(orderId);
+    // A retry after the order already left inProgress must not notify again.
+    if (before?.status === 'inProgress') {
+      this._orderNotifier.orderStatusChanged(orderId);
+    }
   }
 
   /**
@@ -219,6 +229,14 @@ export class TailorController {
         { NOT: { rejectedTailors: { some: { id: tailorId } } } },
       ],
     };
+  }
+
+  private async _assignedToTailor(tailorId: string, orderId: string) {
+    const order = await this._dataReader.queries.order.findFirst({
+      where: { id: orderId, assignedTailorId: tailorId },
+      select: { id: true },
+    });
+    return !!order;
   }
 
   /** Only the tailor named in the URL may act on their orders. */

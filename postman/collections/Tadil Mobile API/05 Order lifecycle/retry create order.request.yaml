@@ -1,0 +1,48 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/customer/orders'
+order: 3500
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    {
+      "addressId": "{{address_id}}",
+      "checkoutKey": "{{checkout_key}}",
+      "items": [],
+      "customItems": [
+        {
+          "id": "{{item_id}}",
+          "price": 50,
+          "imageFileId": "{{uploaded_file_id}}",
+          "alterations": [
+            {
+              "id": "{{alteration_id}}",
+              "englishName": "Functional Hem",
+              "arabicName": "Functional Hem",
+              "urduName": "Functional Hem",
+              "hindiName": "Functional Hem",
+              "bengaliName": "Functional Hem",
+              "price": 50,
+              "customCoordinates": [{ "x": 10, "y": 12 }],
+              "informations": []
+            }
+          ]
+        }
+      ]
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('checkout retry succeeds', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
+      pm.test('retry returns the same order', () => {
+        pm.expect(pm.response.json().id).to.eql(pm.environment.get('order_id'));
+      });

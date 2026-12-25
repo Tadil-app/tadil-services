@@ -246,6 +246,8 @@ model CustomOrderItem {
 model Order {
     id         String      @id @default(uuid())
     reference  String      @unique()
+    /// Client checkout attempt. A retry with the same key returns this order.
+    checkoutKey String?    @unique
     date       DateTime    @default(now())
     /// What the customer pays: the items plus deliveryFee.
     totalPrice  Float       @default(0)

@@ -355,11 +355,12 @@ export class OrdersController {
     @Param('id') id: string,
     @Body('tailorId') tailorId: string
   ): Promise<void> {
-    await this._assignTailorUseCase.execute({
+    const assigned = await this._assignTailorUseCase.execute({
       orderId: id,
       tailorId,
     });
     // Tells the tailor, and calls the area's drivers for the pickup.
-    this._orderNotifier.orderStatusChanged(id);
+    // A retry of the same assignment does not notify again.
+    if (assigned) this._orderNotifier.orderStatusChanged(id);
   }
 }

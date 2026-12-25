@@ -15,6 +15,7 @@ body:
   content: |-
     {
       "addressId": "{{address_id}}",
+      "checkoutKey": "{{checkout_key}}",
       "items": [],
       "customItems": [
         {
@@ -50,6 +51,7 @@ scripts:
       }
       pm.environment.set('item_id', uuid());
       pm.environment.set('alteration_id', uuid());
+      pm.environment.set('checkout_key', uuid());
   - type: afterResponse
     language: text/javascript
     code: |-

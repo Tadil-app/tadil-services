@@ -5,6 +5,8 @@ import { CustomerRepository } from '../application/customer.repository';
 describe('ConfirmReceiptUseCase', () => {
   const order = {
     id: 'order-1',
+    customerId: 'customer-1',
+    status: 'waitingForDropoffToCustomer',
     totalPrice: 202,
     deliveryFee: 2,
     assignedTailorId: 'tailor-1',
@@ -50,36 +52,52 @@ describe('ConfirmReceiptUseCase', () => {
 
     expect(customerRepository.confirmReceipt).toHaveBeenCalledWith('customer-1', 'order-1');
     expect(creditOrderEarning.execute).toHaveBeenCalledTimes(3);
-    const paid = creditOrderEarning.execute.mock.calls.map(([c]) => [c.userId, c.amount]);
+    const paid = creditOrderEarning.execute.mock.calls.map(([c]) => [c.userId, c.amount, c.leg]);
     // Tailor: 60% of the 200 items (the fee is not theirs). Drivers: 7.5 per trip.
     expect(paid).toEqual([
-      ['tailor-1', 120],
-      ['courier-1', 7.5],
-      ['courier-2', 7.5],
+      ['tailor-1', 120, 'tailor'],
+      ['courier-1', 7.5, 'pickup'],
+      ['courier-2', 7.5, 'return'],
     ]);
   });
 
   it('credits nothing when the order was not closed by this call', async () => {
-    // Someone else's order, the wrong status, or a repeated request.
     customerRepository.confirmReceipt.mockResolvedValue(false);
 
     await expect(
       useCase.execute({ customerId: 'customer-1', orderId: 'order-1', settings })
     ).resolves.toBe(false);
 
-    expect(ordersRepository.getById).not.toHaveBeenCalled();
     expect(creditOrderEarning.execute).not.toHaveBeenCalled();
   });
 
-  it('pays once when confirmed twice', async () => {
+  it('repairs missing credits when the order is already done', async () => {
+    customerRepository.confirmReceipt.mockResolvedValue(false);
+    ordersRepository.getById.mockResolvedValue({ ...order, status: 'done' });
+
+    await expect(
+      useCase.execute({ customerId: 'customer-1', orderId: 'order-1', settings })
+    ).resolves.toBe(true);
+
+    expect(creditOrderEarning.execute).toHaveBeenCalledTimes(3);
+  });
+
+  it('succeeds when confirmed twice', async () => {
     customerRepository.confirmReceipt
       .mockResolvedValueOnce(true)
       .mockResolvedValueOnce(false);
+    ordersRepository.getById
+      .mockResolvedValueOnce(order)
+      .mockResolvedValueOnce({ ...order, status: 'done' });
 
-    await useCase.execute({ customerId: 'customer-1', orderId: 'order-1', settings });
-    await useCase.execute({ customerId: 'customer-1', orderId: 'order-1', settings });
+    await expect(
+      useCase.execute({ customerId: 'customer-1', orderId: 'order-1', settings })
+    ).resolves.toBe(true);
+    await expect(
+      useCase.execute({ customerId: 'customer-1', orderId: 'order-1', settings })
+    ).resolves.toBe(true);
 
-    expect(creditOrderEarning.execute).toHaveBeenCalledTimes(3);
+    expect(creditOrderEarning.execute).toHaveBeenCalledTimes(6);
   });
 
   it('requires the customer', async () => {

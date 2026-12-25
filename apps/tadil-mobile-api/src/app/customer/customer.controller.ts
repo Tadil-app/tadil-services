@@ -45,8 +45,6 @@ import {
 } from './dtos';
 import { customerFileUploadOptions } from '../utils';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { v4 as uuidv4 } from 'uuid';
-import { extname } from 'path';
 import { UploadFileDto } from './dtos/uploadFile.dto';
 import { ConfirmReceiptUseCase } from '@tadil-customer';
 import { CreateOrderUseCase, ConfirmPaymentUseCase, ReconcilePendingOrderUseCase, OrdersRepository } from '@tadil-orders';
@@ -55,6 +53,7 @@ import { isAppleReviewPhone } from './apple-review-phones';
 import { isCheckoutPaymentBypassEnabled } from './checkout-payment-bypass';
 import { OrderNotifier } from '@tadil-notifications';
 import { fileIdFromLink, signedFileUrl } from '../common/files/file.link';
+import { storeRetrySafeUpload } from '../common/files/stable-upload';
 import { CacheService } from '../common/cache/cache.service';
 import { CACHE_NS, CACHE_TTL } from '../common/cache/cache.keys';
 
@@ -118,6 +117,7 @@ export class CustomerController {
     const order = await this._createOrderUseCase.execute({
       customerId: req.user.sub,
       addressId: dto.addressId,
+      checkoutKey: dto.checkoutKey,
       ...withPlainFileIds(dto),
       settings: await getPlatformSettings(this._dataReader.queries),
     });
@@ -128,10 +128,13 @@ export class CustomerController {
       return order;
     }
 
-    await this._ordersRepository.updateStatus(
-      order.id,
-      ORDER_STATUS.WAITING_FOR_TAILOR_ASSIGNMENT
-    );
+    if (order.status === ORDER_STATUS.PENDING) {
+      await this._ordersRepository.transitionStatus(
+        order.id,
+        ORDER_STATUS.PENDING,
+        ORDER_STATUS.WAITING_FOR_TAILOR_ASSIGNMENT
+      );
+    }
 
     return {
       ...order,
@@ -373,6 +376,7 @@ export class CustomerController {
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file', customerFileUploadOptions))
   async uploadFile(
+    @Req() req: { user?: { sub?: string } },
     @UploadedFile() file: Express.Multer.File,
     @Body() _body: UploadFileDto
   ): Promise<string> {
@@ -383,10 +387,11 @@ export class CustomerController {
       size: file.size,
     };
 
-    const fileExtension = extname(imageFile.path);
-    const imageFileId = uuidv4() + fileExtension;
-
-    await this._fileStorageService.uploadFile(imageFileId, imageFile);
+    const imageFileId = await storeRetrySafeUpload(
+      this._fileStorageService,
+      req.user?.sub ?? 'anonymous',
+      imageFile
+    );
 
     // Signed, so the uploader can show the photo/audio. The app sends it back;
     // createOrder keeps only the file id.

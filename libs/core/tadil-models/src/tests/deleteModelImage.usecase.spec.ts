@@ -38,6 +38,7 @@ describe('DeleteModelImageUseCase', () => {
       downloadFile: jest.fn(),
       getFileUrl: jest.fn(),
       statFile: jest.fn(),
+      fileExists: jest.fn(),
     };
     deleteModelImageUseCase = new DeleteModelImageUseCase(
       modelsRepository,

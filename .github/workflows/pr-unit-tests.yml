@@ -30,3 +30,6 @@ jobs:
 
       - name: Run mobile app cache unit tests
         run: npm run test:cache:app
+
+      - name: Run idempotency unit tests
+        run: npm run test:idempotency

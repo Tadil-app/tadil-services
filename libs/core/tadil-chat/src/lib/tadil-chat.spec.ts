@@ -1,4 +1,4 @@
-import { tadilChat } from './tadil-chat.js';
+import { tadilChat } from './tadil-chat';
 
 describe('tadilChat', () => {
   it('should work', () => {

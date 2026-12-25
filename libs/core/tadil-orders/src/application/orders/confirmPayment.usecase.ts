@@ -74,11 +74,20 @@ export class ConfirmPaymentUseCase {
     }
 
     try {
-      await this._ordersRepository.updateStatus(
+      const placed = await this._ordersRepository.transitionStatus(
         order.id,
+        ORDER_STATUS.PENDING,
         ORDER_STATUS.WAITING_FOR_TAILOR_ASSIGNMENT
       );
+      if (!placed) {
+        const current = await this._ordersRepository.getById(order.id);
+        if (current && current.status !== ORDER_STATUS.PENDING) {
+          return { orderId: current.id, reference: current.reference };
+        }
+        throw new InfrastructureException('Failed to update order');
+      }
     } catch (error) {
+      if (error instanceof InfrastructureException) throw error;
       throw new InfrastructureException(
         error instanceof Error ? error.message : 'Failed to update order'
       );

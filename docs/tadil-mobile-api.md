@@ -7,6 +7,9 @@
 - Authenticating mobile users via phone number.
 - Serving pre-defined and custom models for customers.
 - Handling the complete order lifecycle across 10 states with automated history tracking.
+- Checkout retries: `POST /customer/orders` accepts `checkoutKey`. The same key returns the same order. Payment confirm and pending-order reconcile only move a `pending` order once.
+- Order-action retries: tailor accept / confirm-receipt / mark-ready and courier accept / pickup succeed when the same actor already completed that step. A second notification is not sent.
+- Chat retries: `sendMessage` accepts `clientMessageId`. The same id returns the stored message without a second broadcast. Chat and customer uploads store a file under an id derived from the user and the bytes, so a retry reuses the same object.
 - Orchestrating multi-party commission distribution (Customer -> Tailor/Couriers) upon order completion.
 - Managing city-based order visibility and routing for tailors and couriers.
 - Soft-launch coverage: a city is served when it has ≥1 tailor and ≥1 courier; public waitlist signup; rejection of addresses/orders outside served markets.

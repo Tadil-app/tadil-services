@@ -1,0 +1,17 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/courier/{{courier_id}}/orders/{{order_id}}/accept?isReturn=true'
+order: 14500
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{courier_token}}'
+queryParams:
+  - key: isReturn
+    value: 'true'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('courier accept return retry succeeds', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
