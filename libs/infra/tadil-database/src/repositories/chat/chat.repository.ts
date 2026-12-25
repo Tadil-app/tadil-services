@@ -27,36 +27,53 @@ export class PrismaChatRepository implements ChatRepository {
     };
   }
 
-  async addMessage(orderId: string, channel: MessageChannel, message: ChatMessage): Promise<void> {
+  async addMessage(
+    orderId: string,
+    channel: MessageChannel,
+    message: ChatMessage
+  ): Promise<{ created: boolean; message: ChatMessage }> {
     console.log(`[PrismaChatRepository] addMessage: ${orderId}, ${channel}`);
-    const existingChat = await this._db.chat.findUnique({
-      where: {
-        orderId_channel: {
-          orderId,
-          channel,
-        },
-      },
-    });
+    return this._db.$transaction(async (db) => {
+      // Serialize JSON read-modify-write for this chat so two sends cannot
+      // drop each other, and a retry with the same id stays a no-op.
+      await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${orderId}:${channel}`}))`;
 
-    if (!existingChat) {
-      await this._db.chat.create({
-        data: {
-          orderId,
-          channel,
-          content: [message] as unknown as Prisma.JsonArray,
+      const existingChat = await db.chat.findUnique({
+        where: {
+          orderId_channel: {
+            orderId,
+            channel,
+          },
         },
       });
-    } else {
-      const messages = Array.isArray(existingChat.content) ? (existingChat.content as any[]) : [];
-      const updatedMessages = [...messages, message];
 
-      await this._db.chat.update({
+      if (!existingChat) {
+        await db.chat.create({
+          data: {
+            orderId,
+            channel,
+            content: [message] as unknown as Prisma.JsonArray,
+          },
+        });
+        return { created: true, message };
+      }
+
+      const messages = Array.isArray(existingChat.content)
+        ? (existingChat.content as unknown as ChatMessage[])
+        : [];
+      const duplicate = messages.find((stored) => stored.id === message.id);
+      if (duplicate) {
+        return { created: false, message: duplicate };
+      }
+
+      await db.chat.update({
         where: { id: existingChat.id },
         data: {
-          content: updatedMessages as unknown as Prisma.JsonArray,
+          content: [...messages, message] as unknown as Prisma.JsonArray,
         },
       });
-    }
+      return { created: true, message };
+    });
   }
 
   async deleteMessage(

@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsNotEmpty, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsArray, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class CreateOrderDto {
   @ApiProperty()
@@ -14,4 +14,12 @@ export class CreateOrderDto {
   @ApiProperty()
   @IsArray()
   customItems!: any[];
+
+  @ApiPropertyOptional({
+    description:
+      'Client checkout attempt. A retry with the same key returns the same order.',
+  })
+  @IsOptional()
+  @IsString()
+  checkoutKey?: string;
 }

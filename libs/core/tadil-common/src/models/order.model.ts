@@ -76,6 +76,7 @@ export interface Order {
   customerId: string;
   addressId: string;
   reference: string;
+  checkoutKey?: string;
   date: string;
   /** What the customer pays: the items plus deliveryFee. */
   totalPrice: number;

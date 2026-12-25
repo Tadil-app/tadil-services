@@ -7,7 +7,9 @@
 - **10-State Lifecycle**: Implements transitions across a detailed workflow including tailor assignment, courier pickup, tailoring, and return trips.
 - **Automated Assignment**: Logic for matching orders with available service providers (to be fully automated in future phases).
 - **Manual Overrides**: Admin capabilities to manually assign tailors to pending orders.
-- **Payment Verification**: Defines the `PaymentGateway` interface. The `ConfirmPaymentUseCase` strictly validates the reported payment `id` and the expected `amount` against this interface before allowing an order to transition from `pending`.
+- **Payment Verification**: Defines the `PaymentGateway` interface. The `ConfirmPaymentUseCase` strictly validates the reported payment `id` and the expected `amount` against this interface before allowing an order to transition from `pending`. Confirming an order that already left `pending` is a no-op.
+- **Checkout retries**: `CreateOrderUseCase` accepts a client `checkoutKey`. A retry with the same key returns the same order, including cash-on-delivery checkouts. Status changes from `pending` use a conditional update so two confirms cannot append two history rows.
+- **Lifecycle retries**: tailor accept, receipt, and mark-ready, plus courier accept and pickup, succeed when the same actor already completed that step.
 
 ## Status Flow
 1. `pending`: Order created, awaiting payment.

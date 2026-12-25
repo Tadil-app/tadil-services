@@ -41,6 +41,7 @@ describe('AddModelImageUseCase', () => {
       downloadFile: jest.fn(),
       getFileUrl: jest.fn(),
       statFile: jest.fn(),
+      fileExists: jest.fn(),
     };
     addModelImageUseCase = new AddModelImageUseCase(
       modelsRepository,

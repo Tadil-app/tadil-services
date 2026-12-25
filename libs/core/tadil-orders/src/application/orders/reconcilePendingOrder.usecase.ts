@@ -19,6 +19,8 @@ const SETTLED_STATUSES = new Set(['paid', 'captured', 'authorized']);
 const IN_FLIGHT_STATUSES = new Set(['initiated']);
 // An `initiated` payment older than this was never completed.
 const IN_FLIGHT_GRACE_MS = 30 * 60 * 1000;
+// Moyasar's list can lag a just-paid charge. Keep a brand-new empty checkout.
+const EMPTY_LIST_GRACE_MS = 2 * 60 * 1000;
 
 export class ReconcilePendingOrderUseCase {
   constructor(
@@ -49,10 +51,16 @@ export class ReconcilePendingOrderUseCase {
 
     const match = settled.find((p) => p.amount === expectedHalalas);
     if (match) {
-      await this._ordersRepository.updateStatus(
+      const placed = await this._ordersRepository.transitionStatus(
         order.id,
+        ORDER_STATUS.PENDING,
         ORDER_STATUS.WAITING_FOR_TAILOR_ASSIGNMENT
       );
+      if (!placed) {
+        const current = await this._ordersRepository.getById(order.id);
+        if (current && current.status !== ORDER_STATUS.PENDING) return 'confirmed';
+        return 'pending';
+      }
       console.log(`Reconciled order ${order.id} with payment ${match.id}`);
       return 'confirmed';
     }
@@ -70,6 +78,10 @@ export class ReconcilePendingOrderUseCase {
       return 'pending';
     }
 
+    if (payments.length === 0 && this._isTooYoungToDrop(order.date)) {
+      return 'pending';
+    }
+
     await this._ordersRepository.delete(order.id);
     return 'abandoned';
   }
@@ -80,5 +92,11 @@ export class ReconcilePendingOrderUseCase {
     const createdAt = Date.parse(payment.createdAt);
     if (Number.isNaN(createdAt)) return true;
     return this._now() - createdAt < IN_FLIGHT_GRACE_MS;
+  }
+
+  private _isTooYoungToDrop(date: string | Date): boolean {
+    const createdAt = new Date(date).getTime();
+    if (Number.isNaN(createdAt)) return true;
+    return this._now() - createdAt < EMPTY_LIST_GRACE_MS;
   }
 }

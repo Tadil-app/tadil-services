@@ -1,5 +1,6 @@
 import { ref, onUnmounted } from 'vue';
 import { io, Socket } from 'socket.io-client';
+import { v4 as uuidv4 } from 'uuid';
 import { useAuthStore } from '@/stores';
 import { apiClient } from '@/integration/api';
 import { useI18n } from 'vue-i18n';
@@ -118,10 +119,20 @@ export function useChat(orderId: string, channel: ChatChannel) {
    */
   async function emitMessage(payload: { type: ChatMessage['type']; content: string; metadata?: any }) {
     if (!socket.value) initSocket();
-    try {
-      const saved: ChatMessage = await socket.value!
+    const clientMessageId = uuidv4();
+    const send = () =>
+      socket.value!
         .timeout(SEND_TIMEOUT_MS)
-        .emitWithAck('sendMessage', { orderId, channel, ...payload });
+        .emitWithAck('sendMessage', { orderId, channel, clientMessageId, ...payload });
+    try {
+      let saved: ChatMessage;
+      try {
+        saved = await send();
+      } catch {
+        // Same id: if the first send landed and only the ack was lost, the
+        // server returns the stored message instead of inserting another.
+        saved = await send();
+      }
       // The room broadcast normally delivers our own message too; add it
       // here in case this socket was between reconnects.
       if (saved?.id && !messages.value.some((m) => m.id === saved.id)) {

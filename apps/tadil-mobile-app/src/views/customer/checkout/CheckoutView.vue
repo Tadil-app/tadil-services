@@ -318,28 +318,27 @@ async function proceedToPayment() {
     if (previous === 'error') {
       throw new Error('Could not settle the previous checkout');
     }
+    if (previous === 'pending') {
+      const pending = await cartStore.readPendingOrder();
+      if (!pending) {
+        throw new Error('Could not resume the previous checkout');
+      }
+      createdOrder.value = pending as DisplayOrderDTO;
+      await openPaymentStep();
+      return;
+    }
 
     const order = await cartStore.createOrder(selectedAddressId.value);
     createdOrder.value = order;
 
     if (order.cashOnDelivery) {
-      await cartStore.clearCart();
+      await cartStore.finishCashCheckout();
       step.value = 'success';
       return;
     }
 
-    await Preferences.set({ key: 'pendingOrderId', value: order.id });
-    await Preferences.set({ key: 'pendingOrderReference', value: order.reference });
-    applePayAvailable.value = await nativeApplePayAvailable();
-    const publishableKey = import.meta.env.VITE_MOYASAR_PUBLISHABLE_KEY as
-      | string
-      | undefined;
-    googlePayAvailable.value =
-      googlePayEnabled() &&
-      (await nativeGooglePayAvailable(googlePayEnvironment(publishableKey)));
-    step.value = 'payment';
-    await nextTick();
-    initMoyasar();
+    await cartStore.rememberPendingOrder(order);
+    await openPaymentStep();
   } catch (error) {
     console.error('Failed to create order', error);
     const toast = await toastController.create({
@@ -351,6 +350,19 @@ async function proceedToPayment() {
   } finally {
     isProcessing.value = false;
   }
+}
+
+async function openPaymentStep() {
+  applePayAvailable.value = await nativeApplePayAvailable();
+  const publishableKey = import.meta.env.VITE_MOYASAR_PUBLISHABLE_KEY as
+    | string
+    | undefined;
+  googlePayAvailable.value =
+    googlePayEnabled() &&
+    (await nativeGooglePayAvailable(googlePayEnvironment(publishableKey)));
+  step.value = 'payment';
+  await nextTick();
+  initMoyasar();
 }
 
 const IOS_PAYMENT_RETURN_URL =

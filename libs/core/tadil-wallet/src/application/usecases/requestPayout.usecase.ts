@@ -14,6 +14,15 @@ export class RequestPayoutUseCase {
       throw new InvalidCommandException('Valid User ID and positive amount are required');
     }
 
+    const pending = await this._walletRepository.getPendingPayoutRequest(
+      command.userId
+    );
+    if (pending) {
+      // Same amount: the first tap already opened this request.
+      if (pending.amount === command.amount) return;
+      throw new InvalidCommandException('A payout request is already pending');
+    }
+
     const wallet = await this._walletRepository.getWalletDetails(command.userId);
 
     if (wallet.balance < command.amount) {
@@ -30,6 +39,13 @@ export class RequestPayoutUseCase {
       };
       await this._walletRepository.createPayoutRequest(request);
     } catch (error) {
+      const raced = await this._walletRepository.getPendingPayoutRequest(
+        command.userId
+      );
+      if (raced?.amount === command.amount) return;
+      if (raced) {
+        throw new InvalidCommandException('A payout request is already pending');
+      }
       if (error instanceof Error)
         throw new InfrastructureException(error.message);
       else throw error;

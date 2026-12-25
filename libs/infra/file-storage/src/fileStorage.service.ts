@@ -111,6 +111,31 @@ export class MinioFileStorageService implements FileStorageService {
     }
   }
 
+  async fileExists(fileId: string): Promise<boolean> {
+    try {
+      await this.minioClient.statObject(this.bucketName, fileId);
+      return true;
+    } catch (error: unknown) {
+      const code =
+        error && typeof error === 'object' && 'code' in error
+          ? String((error as { code?: string }).code)
+          : '';
+      const message = error instanceof Error ? error.message : String(error);
+      if (
+        code === 'NotFound' ||
+        code === 'NoSuchKey' ||
+        /not found|does not exist/i.test(message)
+      ) {
+        return false;
+      }
+      if (error instanceof Error)
+        throw new InfrastructureException(
+          `Error checking file: ${error.message}`
+        );
+      throw new InfrastructureException(`Error checking file: ${error}`);
+    }
+  }
+
   async downloadFile(fileId: string): Promise<Readable> {
     try {
       const stream = await this.minioClient.getObject(this.bucketName, fileId);

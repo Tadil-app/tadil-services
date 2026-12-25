@@ -1,0 +1,14 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/customer/orders/{{order_id}}/confirm-receipt'
+order: 17500
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('customer receipt retry succeeds', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));

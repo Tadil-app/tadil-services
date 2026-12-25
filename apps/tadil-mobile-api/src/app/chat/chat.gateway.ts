@@ -69,7 +69,7 @@ export class ChatGateway {
       throw new WsException('Invalid message');
     }
 
-    const message = await this._sendMessageUseCase.execute({
+    const { message, created } = await this._sendMessageUseCase.execute({
       ...dto,
       senderId,
     });
@@ -84,18 +84,20 @@ export class ChatGateway {
         : message.content,
     };
 
-    this.logger.log(`Broadcasting message to room ${roomId}: ${JSON.stringify(mappedMessage)}`);
-    this.server.to(roomId).emit('newMessage', mappedMessage);
+    if (created) {
+      this.logger.log(`Broadcasting message to room ${roomId}: ${JSON.stringify(mappedMessage)}`);
+      this.server.to(roomId).emit('newMessage', mappedMessage);
 
-    const presentUserIds = await this._userIdsInRoom(roomId);
-    this._chatNotifier.messageSent({
-      orderId: dto.orderId,
-      channel: dto.channel,
-      senderId,
-      messageType: dto.type,
-      content: dto.type === 'TEXT' ? dto.content : '',
-      excludeUserIds: presentUserIds,
-    });
+      const presentUserIds = await this._userIdsInRoom(roomId);
+      this._chatNotifier.messageSent({
+        orderId: dto.orderId,
+        channel: dto.channel,
+        senderId,
+        messageType: dto.type,
+        content: dto.type === 'TEXT' ? dto.content : '',
+        excludeUserIds: presentUserIds,
+      });
+    }
 
     return mappedMessage;
   }

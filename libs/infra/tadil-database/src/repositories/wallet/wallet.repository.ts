@@ -1,6 +1,7 @@
 import { PayoutRequest, PendingPayoutRequest, Transaction, WalletDetails, WalletRepository } from '@tadil-wallet';
 import { DbClient } from '../../dbClient';
-import { PayoutStatus, TransactionType } from '@prisma/client';
+import { PayoutStatus, Prisma, TransactionType } from '@prisma/client';
+import { v4 as uuid } from 'uuid';
 
 export class PrismaWalletRepository implements WalletRepository {
   constructor(private readonly _db: DbClient) {}
@@ -72,6 +73,21 @@ export class PrismaWalletRepository implements WalletRepository {
     };
   }
 
+  async getPendingPayoutRequest(
+    userId: string
+  ): Promise<PayoutRequest | undefined> {
+    const r = await this._db.payoutRequest.findFirst({
+      where: { userId, status: PayoutStatus.PENDING },
+      orderBy: { date: 'desc' },
+    });
+    if (!r) return undefined;
+    return {
+      ...r,
+      status: r.status as any,
+      date: r.date.toISOString(),
+    };
+  }
+
   async updatePayoutRequest(request: PayoutRequest): Promise<void> {
     await this._db.payoutRequest.update({
       where: { id: request.id },
@@ -88,6 +104,118 @@ export class PrismaWalletRepository implements WalletRepository {
         walletBalance: newBalance,
       },
     });
+  }
+
+  async creditOrderEarning(command: {
+    userId: string;
+    orderId: string;
+    amount: number;
+    reference: string;
+  }): Promise<void> {
+    try {
+      await this._db.$transaction(async (db) => {
+        await db.transaction.create({
+          data: {
+            id: uuid(),
+            reference: command.reference,
+            amount: command.amount,
+            type: TransactionType.EARNING,
+            userId: command.userId,
+            orderId: command.orderId,
+          },
+        });
+        await db.user.update({
+          where: { id: command.userId },
+          data: { walletBalance: { increment: command.amount } },
+        });
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        return;
+      }
+      throw error;
+    }
+  }
+
+  async fulfillPayout(
+    payoutRequestId: string
+  ): Promise<'fulfilled' | 'already' | 'insufficient' | 'missing' | 'rejected'> {
+    return this._db.$transaction(async (db) => {
+      const request = await db.payoutRequest.findUnique({
+        where: { id: payoutRequestId },
+      });
+      if (!request) return 'missing';
+      if (request.status === PayoutStatus.FULFILLED) return 'already';
+      if (request.status === PayoutStatus.REJECTED) return 'rejected';
+
+      const claimed = await db.payoutRequest.updateMany({
+        where: { id: payoutRequestId, status: PayoutStatus.PENDING },
+        data: { status: PayoutStatus.FULFILLED },
+      });
+      if (claimed.count === 0) {
+        const current = await db.payoutRequest.findUnique({
+          where: { id: payoutRequestId },
+        });
+        if (current?.status === PayoutStatus.FULFILLED) return 'already';
+        if (current?.status === PayoutStatus.REJECTED) return 'rejected';
+        return 'missing';
+      }
+
+      const debited = await db.user.updateMany({
+        where: {
+          id: request.userId,
+          walletBalance: { gte: request.amount },
+        },
+        data: { walletBalance: { decrement: request.amount } },
+      });
+      if (debited.count === 0) {
+        throw new Error('INSUFFICIENT_BALANCE');
+      }
+
+      await db.transaction.create({
+        data: {
+          id: uuid(),
+          reference: `PAY-${payoutRequestId}`,
+          amount: request.amount,
+          type: TransactionType.PAYOUT,
+          userId: request.userId,
+        },
+      });
+      return 'fulfilled';
+    }).catch((error) => {
+      if (error instanceof Error && error.message === 'INSUFFICIENT_BALANCE') {
+        return 'insufficient';
+      }
+      throw error;
+    });
+  }
+
+  async rejectPayout(
+    payoutRequestId: string
+  ): Promise<'rejected' | 'already' | 'fulfilled' | 'missing'> {
+    const request = await this._db.payoutRequest.findUnique({
+      where: { id: payoutRequestId },
+    });
+    if (!request) return 'missing';
+    if (request.status === PayoutStatus.REJECTED) return 'already';
+    if (request.status === PayoutStatus.FULFILLED) return 'fulfilled';
+
+    const claimed = await this._db.payoutRequest.updateMany({
+      where: { id: payoutRequestId, status: PayoutStatus.PENDING },
+      data: { status: PayoutStatus.REJECTED },
+    });
+    if (claimed.count === 0) {
+      const current = await this._db.payoutRequest.findUnique({
+        where: { id: payoutRequestId },
+      });
+      if (current?.status === PayoutStatus.REJECTED) return 'already';
+      if (current?.status === PayoutStatus.FULFILLED) return 'fulfilled';
+      return 'missing';
+    }
+    return 'rejected';
   }
 
   async getPendingPayoutRequests(): Promise<PendingPayoutRequest[]> {

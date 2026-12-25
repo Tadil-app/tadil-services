@@ -18,4 +18,6 @@ scripts:
     language: text/javascript
     code: |-
       pm.test('chat file uploaded', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
-      pm.test('file id returned', () => pm.expect(pm.response.text().replace(/"/g, '').length).to.be.above(0));
+      const fileId = pm.response.text().replace(/"/g, '');
+      pm.test('file id returned', () => pm.expect(fileId.length).to.be.above(0));
+      pm.environment.set('chat_file_id', fileId);

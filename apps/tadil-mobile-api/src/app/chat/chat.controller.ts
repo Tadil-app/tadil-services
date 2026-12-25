@@ -26,9 +26,8 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { chatFileUploadOptions } from '../utils';
 import { ReadableFile, type FileStorageService } from '@tadil-common';
 import { type ChatRepository } from '@tadil-chat';
-import { v4 as uuidv4 } from 'uuid';
-import { extname } from 'path';
 import { signedFileUrl } from '../common/files/file.link';
+import { storeRetrySafeUpload } from '../common/files/stable-upload';
 
 @Controller('chat')
 @ApiTags('Chat')
@@ -83,7 +82,10 @@ export class ChatController {
   @ApiConsumes('multipart/form-data')
   @ApiOperation({ summary: 'Upload a file for chat (Image or Audio)' })
   @UseInterceptors(FileInterceptor('file', chatFileUploadOptions))
-  async uploadFile(@UploadedFile() file: Express.Multer.File): Promise<string> {
+  async uploadFile(
+    @Req() request: { user?: { sub?: string } },
+    @UploadedFile() file: Express.Multer.File
+  ): Promise<string> {
     const imageFile: ReadableFile = {
       path: file.path,
       mimetype: file.mimetype,
@@ -91,12 +93,11 @@ export class ChatController {
       size: file.size,
     };
 
-    const fileExtension = extname(imageFile.path);
-    const fileId = uuidv4() + fileExtension;
-
-    await this._fileStorageService.uploadFile(fileId, imageFile);
-
     // We return just the fileId, the client will then send it via WebSocket as 'content'
-    return fileId;
+    return storeRetrySafeUpload(
+      this._fileStorageService,
+      request.user?.sub ?? 'anonymous',
+      imageFile
+    );
   }
 }

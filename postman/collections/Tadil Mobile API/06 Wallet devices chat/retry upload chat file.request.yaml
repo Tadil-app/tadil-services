@@ -1,0 +1,23 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/chat/upload'
+order: 6500
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{customer_token}}'
+body:
+  type: formdata
+  content:
+    - key: file
+      type: file
+      src: 'postman/fixtures/pixel.png'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('chat upload retry succeeds', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
+      pm.test('retry reuses the same chat file', () => {
+        pm.expect(pm.response.text().replace(/"/g, '')).to.eql(pm.environment.get('chat_file_id'));
+      });

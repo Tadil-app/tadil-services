@@ -12,6 +12,7 @@
     "test:cache:app": "npm run test:unit --prefix apps/tadil-mobile-app -- --run src/utils/publicApiCache.util.test.ts src/utils/ttlCache.util.test.ts",
     "test:mobile-app": "npm run test:unit --prefix apps/tadil-mobile-app -- --run",
     "test:mobile-api:functional": "node scripts/run-mobile-api-functional.mjs",
+    "test:idempotency": "npm run db-generate && jest --config jest.idempotency.config.cjs --runInBand",
     "typecheck:admin-api": "tsc -p apps/tadil-api/tsconfig.check.json",
     "start-all": "nx run-many --target=serve --projects=tadil-api,tadil-admin-web-client,tadil-mobile-api,tadil-mobile-app --parallel",
     "start-admin": "nx run-many --target=serve --projects=tadil-api,tadil-admin-web-client",

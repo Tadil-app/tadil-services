@@ -248,6 +248,8 @@ export class CourierController {
         select: { id: true },
       }));
     if (!offered) {
+      // A retry after this driver already accepted the same leg succeeds.
+      if (await this._assignedToCourier(courierId, orderId, returnTrip)) return;
       throw new ConflictException('This trip is no longer available');
     }
 
@@ -343,6 +345,20 @@ export class CourierController {
         ],
       },
     };
+  }
+
+  private async _assignedToCourier(
+    courierId: string,
+    orderId: string,
+    isReturn: boolean
+  ) {
+    const order = await this._dataReader.queries.order.findFirst({
+      where: isReturn
+        ? { id: orderId, assignedReturnCourierId: courierId }
+        : { id: orderId, assignedCourierId: courierId },
+      select: { id: true },
+    });
+    return !!order;
   }
 
   /** Only the driver named in the URL may act on their trips. */

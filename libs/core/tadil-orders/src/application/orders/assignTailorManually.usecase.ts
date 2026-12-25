@@ -1,16 +1,21 @@
 import {
   InfrastructureException,
   InvalidCommandException,
+  ORDER_STATUS,
 } from '@tadil-common';
 import { OrdersRepository } from '../orders.repository';
 
 export class AssignTailorManuallyUseCase {
   constructor(private readonly _ordersRepository: OrdersRepository) {}
 
+  /**
+   * True when this call assigned the tailor. False when the same tailor was
+   * already on the order, so the caller can skip a second notification.
+   */
   async execute(command: {
     orderId: string;
     tailorId: string;
-  }): Promise<void> {
+  }): Promise<boolean> {
     if (!command.orderId || !command.tailorId) {
       throw new InvalidCommandException('Order ID and Tailor ID are required');
     }
@@ -20,12 +25,26 @@ export class AssignTailorManuallyUseCase {
       throw new InvalidCommandException('Order not found');
     }
 
-    // Logic: We allow manual assignment only if it's currently pending or waiting for a tailor to pick it up.
-    // However, for admin, we could be more flexible. Let's allow it if it's not already in progress or completed.
-    // (Actual business rule check can be refined later).
+    if (
+      order.assignedTailorId === command.tailorId &&
+      order.status === ORDER_STATUS.WAITING_FOR_COURIER_ASSIGNMENT
+    ) {
+      return false;
+    }
+
+    const canAssign =
+      order.status === ORDER_STATUS.PENDING ||
+      order.status === ORDER_STATUS.WAITING_FOR_TAILOR_ASSIGNMENT ||
+      order.status === ORDER_STATUS.WAITING_FOR_COURIER_ASSIGNMENT;
+    if (!canAssign) {
+      throw new InvalidCommandException('Order cannot take a tailor assignment');
+    }
 
     try {
-      await this._ordersRepository.assignTailor(command.orderId, command.tailorId);
+      return await this._ordersRepository.assignTailor(
+        command.orderId,
+        command.tailorId
+      );
     } catch (error) {
       if (error instanceof Error)
         throw new InfrastructureException(error.message);

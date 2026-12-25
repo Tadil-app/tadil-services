@@ -18,9 +18,19 @@ export class CreateOrderUseCase {
     items: any[]; // Simplified for now, should match ModelItems
     customItems: any[];
     settings: PlatformSettings;
+    checkoutKey?: string;
   }): Promise<Order> {
     if (!command.customerId || !command.addressId) {
       throw new InvalidCommandException('Customer ID and Address ID are required');
+    }
+
+    const checkoutKey = command.checkoutKey?.trim() || undefined;
+    if (checkoutKey) {
+      const existing = await this._ordersRepository.getByCheckoutKey(
+        command.customerId,
+        checkoutKey
+      );
+      if (existing) return existing;
     }
 
     // Calculate total price
@@ -39,6 +49,7 @@ export class CreateOrderUseCase {
       customerId: command.customerId,
       addressId: command.addressId,
       reference: `TAD-${Math.floor(100000 + Math.random() * 900000)}`,
+      checkoutKey,
       date: new Date().toISOString(),
       totalPrice: totalPrice + deliveryFee,
       deliveryFee,
@@ -51,6 +62,17 @@ export class CreateOrderUseCase {
       await this._ordersRepository.create(order);
       return order;
     } catch (error) {
+      if (
+        checkoutKey &&
+        error instanceof Error &&
+        (error as Error & { code?: string }).code === 'CHECKOUT_KEY_TAKEN'
+      ) {
+        const existing = await this._ordersRepository.getByCheckoutKey(
+          command.customerId,
+          checkoutKey
+        );
+        if (existing) return existing;
+      }
       if (error instanceof Error)
         throw new InfrastructureException(error.message);
       else throw error;
