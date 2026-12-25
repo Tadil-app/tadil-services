@@ -7,3 +7,8 @@ scripts:
     language: text/javascript
     code: |-
       pm.test('signed file can be downloaded', () => pm.response.to.have.status(200));
+      pm.test('signed files stay private', () => {
+        const cacheControl = pm.response.headers.get('Cache-Control') || '';
+        pm.expect(cacheControl).to.include('private');
+        pm.expect(cacheControl).to.include('max-age=86400');
+      });

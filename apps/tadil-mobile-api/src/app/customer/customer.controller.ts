@@ -55,6 +55,8 @@ import { isAppleReviewPhone } from './apple-review-phones';
 import { isCheckoutPaymentBypassEnabled } from './checkout-payment-bypass';
 import { OrderNotifier } from '@tadil-notifications';
 import { fileIdFromLink, signedFileUrl } from '../common/files/file.link';
+import { CacheService } from '../common/cache/cache.service';
+import { CACHE_NS, CACHE_TTL } from '../common/cache/cache.keys';
 
 @Controller('customer')
 @ApiTags('Customer')
@@ -69,7 +71,8 @@ export class CustomerController {
     private readonly _reconcilePendingOrderUseCase: ReconcilePendingOrderUseCase,
     @Inject('OrdersRepository')
     private readonly _ordersRepository: OrdersRepository,
-    private readonly _orderNotifier: OrderNotifier
+    private readonly _orderNotifier: OrderNotifier,
+    private readonly _cache: CacheService
   ) {}
 
   @Get('orders')
@@ -146,7 +149,12 @@ export class CustomerController {
     if (!Number.isFinite(total) || total < 0) {
       throw new BadRequestException('itemsTotal must be a non-negative number');
     }
-    const settings = await getPlatformSettings(this._dataReader.queries);
+    const settings = await this._cache.wrapVersioned(
+      CACHE_NS.settings,
+      'platform',
+      CACHE_TTL.settings,
+      () => getPlatformSettings(this._dataReader.queries)
+    );
     return {
       deliveryFee: transportationFee(total, settings),
       freeDeliveryThreshold: settings.freeDeliveryThreshold,
@@ -228,35 +236,41 @@ export class CustomerController {
     const validCategories = new Set(Object.values(ModelCategory));
     const categoryFilter =
       category && validCategories.has(category) ? category : undefined;
-    const data = await this._dataReader.queries.model.findMany({
-      where:
-        {
-          OR: categoryFilter
-            ? [
-                { category: categoryFilter },
-                { category: ModelCategory.ALL },
-              ]
-            : undefined,
-        },
-      include: { images: { select: { fileId: true } } },
-    });
-    const models = data.map((model) => {
-      const thumbnailImage =
-        model.images.length > 0 ? model.images[0] : undefined;
-      return {
-        id: model.id,
-        englishName: model.englishName,
-        arabicName: model.arabicName,
-        hindiName: model.hindiName,
-        urduName: model.urduName,
-        bengaliName: model.bengaliName,
-        category: model.category as ModelCategory,
-        thumbnailImageUrl: thumbnailImage
-          ? `${process.env.TADIL_MOBILE_API}/api/files/${thumbnailImage.fileId}`
-          : undefined,
-      };
-    });
-    return models;
+    return this._cache.wrapVersioned(
+      CACHE_NS.catalog,
+      `models:${categoryFilter ?? 'all'}`,
+      CACHE_TTL.catalog,
+      async () => {
+        const data = await this._dataReader.queries.model.findMany({
+          where:
+            {
+              OR: categoryFilter
+                ? [
+                    { category: categoryFilter },
+                    { category: ModelCategory.ALL },
+                  ]
+                : undefined,
+            },
+          include: { images: { select: { fileId: true } } },
+        });
+        return data.map((model) => {
+          const thumbnailImage =
+            model.images.length > 0 ? model.images[0] : undefined;
+          return {
+            id: model.id,
+            englishName: model.englishName,
+            arabicName: model.arabicName,
+            hindiName: model.hindiName,
+            urduName: model.urduName,
+            bengaliName: model.bengaliName,
+            category: model.category as ModelCategory,
+            thumbnailImageUrl: thumbnailImage
+              ? `${process.env.TADIL_MOBILE_API}/api/files/${thumbnailImage.fileId}`
+              : undefined,
+          };
+        });
+      }
+    );
   }
 
   @Get('models/:id/images')
@@ -265,28 +279,33 @@ export class CustomerController {
   async getModelImages(
     @Param('id') id: string
   ): Promise<DisplayModelImageDTO[]> {
-    const modelImages = await this._dataReader.queries.modelImage.findMany({
-      where: { modelId: id },
-      include: { sections: { orderBy: { sorting: 'asc' } } },
-    });
+    return this._cache.wrapVersioned(
+      CACHE_NS.catalog,
+      `images:${id}`,
+      CACHE_TTL.catalog,
+      async () => {
+        const modelImages = await this._dataReader.queries.modelImage.findMany({
+          where: { modelId: id },
+          include: { sections: { orderBy: { sorting: 'asc' } } },
+        });
 
-    const images = modelImages.map((image) => {
-      return {
-        id: image.id,
-        imageUrl: `${process.env.TADIL_MOBILE_API}/api/files/${image.fileId}`,
-        sections: image.sections.map((section) => ({
-          id: section.id,
-          englishName: section.englishName,
-          arabicName: section.arabicName,
-          hindiName: section.hindiName,
-          urduName: section.urduName,
-          bengaliName: section.bengaliName,
-          coordinates: section.coordinates,
-        })),
-      };
-    });
-
-    return images;
+        return modelImages.map((image) => {
+          return {
+            id: image.id,
+            imageUrl: `${process.env.TADIL_MOBILE_API}/api/files/${image.fileId}`,
+            sections: image.sections.map((section) => ({
+              id: section.id,
+              englishName: section.englishName,
+              arabicName: section.arabicName,
+              hindiName: section.hindiName,
+              urduName: section.urduName,
+              bengaliName: section.bengaliName,
+              coordinates: section.coordinates,
+            })),
+          };
+        });
+      }
+    );
   }
 
   @Get('alterations')
@@ -299,46 +318,53 @@ export class CustomerController {
   async getAlterations(
     @Query('sectionId') sectionId?: string
   ): Promise<DisplayAlterationDTO[]> {
-    const alterations = await this._dataReader.queries.alteration.findMany({
-      where: sectionId
-        ? {
-            sections: {
-              some: {
-                id: sectionId,
-              },
+    return this._cache.wrapVersioned(
+      CACHE_NS.catalog,
+      `alterations:${sectionId ?? 'all'}`,
+      CACHE_TTL.catalog,
+      async () => {
+        const alterations = await this._dataReader.queries.alteration.findMany({
+          where: sectionId
+            ? {
+                sections: {
+                  some: {
+                    id: sectionId,
+                  },
+                },
+              }
+            : undefined,
+          include: {
+            informations: {
+              include: { extras: { orderBy: { sorting: 'asc' } } },
+              orderBy: { sorting: 'asc' },
             },
-          }
-        : undefined,
-      include: {
-        informations: {
-          include: { extras: { orderBy: { sorting: 'asc' } } },
+          },
           orderBy: { sorting: 'asc' },
-        },
-      },
-      orderBy: { sorting: 'asc' },
-    });
+        });
 
-    return alterations.map((alteration) => ({
-      id: alteration.id,
-      englishName: alteration.englishName,
-      arabicName: alteration.arabicName,
-      hindiName: alteration.hindiName,
-      urduName: alteration.urduName,
-      bengaliName: alteration.bengaliName,
-      price: alteration.price,
-      informations: alteration.informations.map((info) => ({
-        id: info.id,
-        englishName: info.englishName,
-        arabicName: info.arabicName,
-        hindiName: info.hindiName,
-        urduName: info.urduName,
-        bengaliName: info.bengaliName,
-        isRequired: info.isRequired,
-        type: info.type as InformationType,
-        extras: info.extras,
-        unit: info.unit ?? undefined,
-      })),
-    }));
+        return alterations.map((alteration) => ({
+          id: alteration.id,
+          englishName: alteration.englishName,
+          arabicName: alteration.arabicName,
+          hindiName: alteration.hindiName,
+          urduName: alteration.urduName,
+          bengaliName: alteration.bengaliName,
+          price: alteration.price,
+          informations: alteration.informations.map((info) => ({
+            id: info.id,
+            englishName: info.englishName,
+            arabicName: info.arabicName,
+            hindiName: info.hindiName,
+            urduName: info.urduName,
+            bengaliName: info.bengaliName,
+            isRequired: info.isRequired,
+            type: info.type as InformationType,
+            extras: info.extras,
+            unit: info.unit ?? undefined,
+          })),
+        }));
+      }
+    );
   }
 
   @Post('files/upload')

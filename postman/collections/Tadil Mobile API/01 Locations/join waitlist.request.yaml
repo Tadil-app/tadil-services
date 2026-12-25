@@ -18,3 +18,6 @@ scripts:
     code: |-
       pm.test('waitlist accepted', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));
       pm.test('waitlist ok', () => pm.expect(pm.response.json().ok).to.eql(true));
+      pm.test('waitlist writes are not cached', () => {
+        pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');
+      });

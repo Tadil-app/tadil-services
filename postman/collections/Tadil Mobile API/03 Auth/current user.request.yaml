@@ -17,3 +17,6 @@ scripts:
         pm.expect(body.phone).to.eql(pm.environment.get('customer_phone'));
         pm.expect(body.role).to.eql('customer');
       });
+      pm.test('profile reads are not cached', () => {
+        pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');
+      });

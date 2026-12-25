@@ -14,3 +14,8 @@ scripts:
       pm.test('Riyadh is present', () => {
         pm.expect(cities.some((city) => city.id === 3 && city.englishName === 'Riyadh')).to.eql(true);
       });
+      pm.test('city list is CDN-cacheable', () => {
+        const cacheControl = pm.response.headers.get('Cache-Control') || '';
+        pm.expect(cacheControl).to.include('public');
+        pm.expect(cacheControl).to.include('max-age=30');
+      });

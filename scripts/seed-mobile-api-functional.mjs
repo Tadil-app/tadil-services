@@ -1,5 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 import jwt from 'jsonwebtoken';
+import { Client as MinioClient } from 'minio';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const CUSTOMER_PHONE = '0599000101';
 const TAILOR_PHONE = '0599000102';
@@ -227,6 +231,24 @@ async function main() {
     where: { id: 1 },
     update: {},
     create: { id: 1 },
+  });
+
+  const minio = new MinioClient({
+    endPoint: process.env.MINIO_ENDPOINT || 'localhost',
+    port: Number(process.env.MINIO_PORT || 9002),
+    useSSL: process.env.MINIO_USE_SSL === 'true',
+    accessKey: process.env.MINIO_ACCESS_KEY || 'tadil',
+    secretKey: process.env.MINIO_SECRET_KEY || 'TadilMinio!',
+  });
+  const bucket = process.env.MINIO_BUCKET || 'tadil';
+  if (!(await minio.bucketExists(bucket))) {
+    await minio.makeBucket(bucket);
+  }
+  const catalogImage = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '../postman/fixtures/pixel.png')
+  );
+  await minio.putObject(bucket, 'functional-test-shirt.png', catalogImage, catalogImage.length, {
+    'Content-Type': 'image/png',
   });
 
   console.log('[functional-seed] fixtures ready');

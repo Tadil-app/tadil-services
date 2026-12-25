@@ -39,6 +39,8 @@ import {
   primaryAddress,
   type UsersRepository,
 } from '@tadil-users';
+import { CacheService } from '../common/cache/cache.service';
+import { CACHE_NS } from '../common/cache/cache.keys';
 
 @Controller('auth')
 @ApiTags('Auth')
@@ -52,7 +54,8 @@ export class AuthController {
     private readonly _updateAddressUseCase: UpdateAddressUseCase,
     private readonly _deleteAddressUseCase: DeleteAddressUseCase,
     private readonly _getMyAddressesUseCase: GetMyAddressesUseCase,
-    private readonly _deleteMyAccountUseCase: DeleteMyAccountUseCase
+    private readonly _deleteMyAccountUseCase: DeleteMyAccountUseCase,
+    private readonly _cache: CacheService
   ) {}
 
   @Get('/me')
@@ -76,6 +79,7 @@ export class AuthController {
   })
   async deleteAccount(@Req() req: any): Promise<void> {
     await this._deleteMyAccountUseCase.execute(req.user.sub);
+    await this._cache.bump(CACHE_NS.coverage);
   }
 
   @Post('/logout')
@@ -153,6 +157,7 @@ export class AuthController {
         userId: req.user.sub,
         ...dto,
       });
+      await this._cache.bump(CACHE_NS.coverage);
     } catch (error) {
       if (error instanceof InvalidCommandException) {
         throw new BadRequestException(error.message);
@@ -176,6 +181,7 @@ export class AuthController {
         role: req.user.role,
         ...dto,
       });
+      await this._cache.bump(CACHE_NS.coverage);
     } catch (error) {
       if (error instanceof InvalidCommandException) {
         if (error.message === 'Address is used by an open order') {
@@ -198,6 +204,7 @@ export class AuthController {
         userId: req.user.sub,
         role: req.user.role,
       });
+      await this._cache.bump(CACHE_NS.coverage);
     } catch (error) {
       if (error instanceof InvalidCommandException) {
         if (error.message === 'Address is used by an open order') {

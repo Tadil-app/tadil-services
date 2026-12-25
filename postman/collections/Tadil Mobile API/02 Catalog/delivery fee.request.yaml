@@ -15,3 +15,8 @@ scripts:
         pm.expect(body.deliveryFee).to.be.a('number');
         pm.expect(body.freeDeliveryThreshold).to.be.a('number');
       });
+      pm.test('delivery fee is CDN-cacheable', () => {
+        const cacheControl = pm.response.headers.get('Cache-Control') || '';
+        pm.expect(cacheControl).to.include('public');
+        pm.expect(cacheControl).to.include('max-age=60');
+      });

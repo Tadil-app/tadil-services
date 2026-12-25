@@ -17,3 +17,6 @@ scripts:
         pm.expect(order).to.be.an('object');
         pm.expect(order.status).to.eql('waitingForTailorAssignement');
       });
+      pm.test('customer orders are not cached', () => {
+        pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');
+      });

@@ -13,6 +13,7 @@
 - Providing wallet balance and payout request management for service providers.
 - **Real-time Communication**: Implements a Socket.io WebSocket Gateway for instant message delivery and room management (per order and per role).
 - **Media Processing**: Specialized endpoints for uploading voice recordings and images for chat, with automated URL mapping.
+- **Caching**: Public catalog, location, and file GETs send `Cache-Control` so Railway CDN can serve them. When `REDIS_URL` is set, those reads are also cached in Redis and invalidated when the admin API or a worker address changes.
 
 ## Location
 `apps/tadil-mobile-api`

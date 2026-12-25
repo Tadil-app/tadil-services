@@ -13,6 +13,9 @@
 
 ## Key Features & Optimizations
 
+### Catalog and location cache
+Public catalog, fee, and location reads are stored in Pinia memory and Capacitor Preferences with a short TTL (a few minutes; boundaries last a day). Those same GET requests omit the `Authorization` header so the Railway CDN can share one cached response across users.
+
 ### Soft-launch city coverage
 Customers and guests must pick a city on first open (`CityGateView`). A city is available only when it has at least one tailor and one courier; otherwise users land on a waitlist screen. Address creation and order placement are also rejected by the API outside those markets. Tailors and couriers skip the gate.
 

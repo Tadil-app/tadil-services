@@ -87,15 +87,14 @@ import {
   onIonViewWillEnter,
 } from "@ionic/vue";
 import { ShoppingBag } from "lucide-vue-next";
-import { useCartStore } from "@/stores";
+import { useCartStore, useCatalogStore } from "@/stores";
 import CartItem from "./components/CartItem.vue";
 import { useRouter } from "vue-router";
 import { SecondaryHeader, EmptyState } from "@/components";
 import { useI18n } from "vue-i18n";
 import { computed, ref, watch } from "vue";
-import { apiClient } from "@/integration/api";
-
 const cartStore = useCartStore();
+const catalogStore = useCatalogStore();
 const router = useRouter();
 const { t } = useI18n();
 
@@ -108,7 +107,7 @@ async function loadDeliveryFee() {
   deliveryFee.value = null;
   if (cartStore.itemsCount === 0) return;
   try {
-    const { data } = await apiClient.customerControllerGetDeliveryFee({ itemsTotal });
+    const data = await catalogStore.getDeliveryFee(itemsTotal);
     // A newer total may have started its own request meanwhile.
     if (itemsTotal === cartStore.totalPrice) deliveryFee.value = data.deliveryFee;
   } catch (error) {

@@ -12,6 +12,13 @@ services:
     volumes:
       - tadil_postgres_volume:/var/lib/postgresql
 
+  redis:
+    image: redis:7-alpine
+    container_name: tadil-redis
+    restart: unless-stopped
+    ports:
+      - 6379:6379
+
   minio:
     image: quay.io/minio/minio:latest
     container_name: tadil-minio

@@ -12,4 +12,10 @@ scripts:
         const model = models.find((item) => item.englishName === 'Functional Test Shirt');
         pm.expect(model).to.be.an('object');
         pm.environment.set('model_id', model.id);
+        pm.environment.set('catalog_file_url', model.thumbnailImageUrl);
+      });
+      pm.test('catalog models are CDN-cacheable', () => {
+        const cacheControl = pm.response.headers.get('Cache-Control') || '';
+        pm.expect(cacheControl).to.include('public');
+        pm.expect(cacheControl).to.include('max-age=60');
       });

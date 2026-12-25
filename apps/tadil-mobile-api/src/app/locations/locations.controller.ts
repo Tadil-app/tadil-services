@@ -26,6 +26,8 @@ import {
   DisplayDistrictDTO,
   JoinWaitlistDto,
 } from './dtos';
+import { CacheService } from '../common/cache/cache.service';
+import { CACHE_NS, CACHE_TTL } from '../common/cache/cache.keys';
 
 type Geometry = { type: string; coordinates: number[][][] };
 
@@ -95,7 +97,10 @@ function haversineKm(
 @Controller('locations')
 @ApiTags('Locations')
 export class LocationsController {
-  constructor(private readonly _dataReader: DataReader) {}
+  constructor(
+    private readonly _dataReader: DataReader,
+    private readonly _cache: CacheService
+  ) {}
 
   @Get('cities')
   @ApiOkResponse({ type: DisplayCityDTO, isArray: true })
@@ -115,25 +120,32 @@ export class LocationsController {
   ): Promise<DisplayCityDTO[]> {
     const term = search?.trim();
     const onlyServed = servedOnly === 'true' || servedOnly === '1';
-    const serviceableIds = await getServiceableCityIds(this._dataReader.queries);
+    return this._cache.wrapVersioned(
+      CACHE_NS.coverage,
+      `cities:${term ?? ''}:${regionId ?? ''}:${onlyServed ? '1' : '0'}`,
+      CACHE_TTL.locations,
+      async () => {
+        const serviceableIds = await getServiceableCityIds(this._dataReader.queries);
 
-    const cities = await this._dataReader.queries.city.findMany({
-      where: {
-        regionId: regionId ? Number(regionId) : undefined,
-        id: onlyServed ? { in: [...serviceableIds] } : undefined,
-        OR: term
-          ? [
-              { nameAr: { contains: term, mode: 'insensitive' } },
-              { nameEn: { contains: term, mode: 'insensitive' } },
-            ]
-          : undefined,
-      },
-      // Same ordering/limit as admin tailor & courier address forms.
-      orderBy: { nameEn: 'asc' },
-      take: onlyServed ? undefined : 50,
-    });
+        const cities = await this._dataReader.queries.city.findMany({
+          where: {
+            regionId: regionId ? Number(regionId) : undefined,
+            id: onlyServed ? { in: [...serviceableIds] } : undefined,
+            OR: term
+              ? [
+                  { nameAr: { contains: term, mode: 'insensitive' } },
+                  { nameEn: { contains: term, mode: 'insensitive' } },
+                ]
+              : undefined,
+          },
+          // Same ordering/limit as admin tailor & courier address forms.
+          orderBy: { nameEn: 'asc' },
+          take: onlyServed ? undefined : 50,
+        });
 
-    return cities.map((city) => mapCity(city, serviceableIds.has(city.id)));
+        return cities.map((city) => mapCity(city, serviceableIds.has(city.id)));
+      }
+    );
   }
 
   @Get('markets')
@@ -163,23 +175,34 @@ export class LocationsController {
     const inKsa = lat >= 16 && lat <= 32.5 && lng >= 34.5 && lng <= 55.7;
     const MAX_NEAREST_KM = inKsa ? 450 : 75;
 
-    const [cities, serviceableIds] = await Promise.all([
-      this._dataReader.queries.city.findMany({
-        where: { lat: { not: null }, lng: { not: null } },
-        select: {
-          id: true,
-          regionId: true,
-          nameAr: true,
-          nameEn: true,
-          nameBn: true,
-          nameHi: true,
-          nameUr: true,
-          lat: true,
-          lng: true,
-        },
-      }),
-      getServiceableCityIds(this._dataReader.queries),
+    const [cities, serviceableIdList] = await Promise.all([
+      this._cache.wrap(
+        'locations:cities-with-coords',
+        CACHE_TTL.boundary,
+        () =>
+          this._dataReader.queries.city.findMany({
+            where: { lat: { not: null }, lng: { not: null } },
+            select: {
+              id: true,
+              regionId: true,
+              nameAr: true,
+              nameEn: true,
+              nameBn: true,
+              nameHi: true,
+              nameUr: true,
+              lat: true,
+              lng: true,
+            },
+          })
+      ),
+      this._cache.wrapVersioned(
+        CACHE_NS.coverage,
+        'serviceable-city-ids',
+        CACHE_TTL.coverage,
+        async () => [...(await getServiceableCityIds(this._dataReader.queries))]
+      ),
     ]);
+    const serviceableIds = new Set(serviceableIdList);
 
     let bestServed: (typeof cities)[number] | null = null;
     let bestServedDistance = Infinity;
@@ -214,17 +237,24 @@ export class LocationsController {
   async getCoverage(
     @Param('cityId') cityId: string
   ): Promise<CityCoverageDTO> {
-    const city = await this._dataReader.queries.city.findUnique({
-      where: { id: Number(cityId) },
-    });
-    if (!city) {
-      throw new BadRequestException('City not found');
-    }
-    const serviceable = await isCityServiceable(
-      this._dataReader.queries,
-      city.id
+    return this._cache.wrapVersioned(
+      CACHE_NS.coverage,
+      `coverage:${cityId}`,
+      CACHE_TTL.coverage,
+      async () => {
+        const city = await this._dataReader.queries.city.findUnique({
+          where: { id: Number(cityId) },
+        });
+        if (!city) {
+          throw new BadRequestException('City not found');
+        }
+        const serviceable = await isCityServiceable(
+          this._dataReader.queries,
+          city.id
+        );
+        return mapCity(city, serviceable);
+      }
     );
-    return mapCity(city, serviceable);
   }
 
   @Post('waitlist')
@@ -281,27 +311,34 @@ export class LocationsController {
   ): Promise<DisplayDistrictDTO[]> {
     const id = Number(cityId);
     const onlyServed = servedOnly === 'true' || servedOnly === '1';
-    const serviceableIds = onlyServed
-      ? await getServiceableDistrictIds(this._dataReader.queries, id)
-      : null;
+    return this._cache.wrapVersioned(
+      CACHE_NS.coverage,
+      `districts:${id}:${onlyServed ? '1' : '0'}`,
+      CACHE_TTL.locations,
+      async () => {
+        const serviceableIds = onlyServed
+          ? await getServiceableDistrictIds(this._dataReader.queries, id)
+          : null;
 
-    const districts = await this._dataReader.queries.district.findMany({
-      where: {
-        cityId: id,
-        id: serviceableIds ? { in: [...serviceableIds] } : undefined,
-      },
-      orderBy: { nameEn: 'asc' },
-    });
+        const districts = await this._dataReader.queries.district.findMany({
+          where: {
+            cityId: id,
+            id: serviceableIds ? { in: [...serviceableIds] } : undefined,
+          },
+          orderBy: { nameEn: 'asc' },
+        });
 
-    return districts.map((district) => ({
-      id: district.id,
-      cityId: district.cityId,
-      arabicName: district.nameAr,
-      englishName: district.nameEn,
-      bengaliName: district.nameBn,
-      hindiName: district.nameHi,
-      urduName: district.nameUr,
-    }));
+        return districts.map((district) => ({
+          id: district.id,
+          cityId: district.cityId,
+          arabicName: district.nameAr,
+          englishName: district.nameEn,
+          bengaliName: district.nameBn,
+          hindiName: district.nameHi,
+          urduName: district.nameUr,
+        }));
+      }
+    );
   }
 
   @Get('districts/:districtId/boundary')
@@ -310,12 +347,18 @@ export class LocationsController {
   async getDistrictBoundary(
     @Param('districtId') districtId: string
   ): Promise<DisplayBoundaryDTO | null> {
-    const district = await this._dataReader.queries.district.findUnique({
-      where: { id: districtId },
-      select: { boundaries: true },
-    });
-    const geometry = district?.boundaries as Geometry | null;
-    return geometry ? (geometry as DisplayBoundaryDTO) : null;
+    return this._cache.wrap(
+      `locations:district-boundary:${districtId}`,
+      CACHE_TTL.boundary,
+      async () => {
+        const district = await this._dataReader.queries.district.findUnique({
+          where: { id: districtId },
+          select: { boundaries: true },
+        });
+        const geometry = district?.boundaries as Geometry | null;
+        return geometry ? (geometry as DisplayBoundaryDTO) : null;
+      }
+    );
   }
 
   @Get('cities/:cityId/boundary')
@@ -324,33 +367,39 @@ export class LocationsController {
   async getCityBoundary(
     @Param('cityId') cityId: string
   ): Promise<DisplayBoundaryDTO | null> {
-    // A city has no shape of its own, so its boundary is the union of its
-    // districts' polygons expressed as a single GeoJSON MultiPolygon.
-    const districts = await this._dataReader.queries.district.findMany({
-      where: { cityId: Number(cityId) },
-      select: { boundaries: true },
-    });
+    return this._cache.wrap(
+      `locations:city-boundary:${cityId}`,
+      CACHE_TTL.boundary,
+      async () => {
+        // A city has no shape of its own, so its boundary is the union of its
+        // districts' polygons expressed as a single GeoJSON MultiPolygon.
+        const districts = await this._dataReader.queries.district.findMany({
+          where: { cityId: Number(cityId) },
+          select: { boundaries: true },
+        });
 
-    const polygons = districts
-      .map((d) => d.boundaries as Geometry | null)
-      .filter((b): b is Geometry => !!b && b.type === 'Polygon')
-      .map((b) => b.coordinates);
+        const polygons = districts
+          .map((d) => d.boundaries as Geometry | null)
+          .filter((b): b is Geometry => !!b && b.type === 'Polygon')
+          .map((b) => b.coordinates);
 
-    if (polygons.length > 0) {
-      return { type: 'MultiPolygon', coordinates: polygons };
-    }
+        if (polygons.length > 0) {
+          return { type: 'MultiPolygon', coordinates: polygons };
+        }
 
-    // No districts (and therefore no polygons) for this city: fall back to a
-    // circle around the city centre so the map still draws a fence.
-    const city = await this._dataReader.queries.city.findUnique({
-      where: { id: Number(cityId) },
-      select: { lat: true, lng: true },
-    });
-    if (!city || city.lat == null || city.lng == null) return null;
+        // No districts (and therefore no polygons) for this city: fall back to a
+        // circle around the city centre so the map still draws a fence.
+        const city = await this._dataReader.queries.city.findUnique({
+          where: { id: Number(cityId) },
+          select: { lat: true, lng: true },
+        });
+        if (!city || city.lat == null || city.lng == null) return null;
 
-    return {
-      type: 'Polygon',
-      coordinates: circlePolygon(city.lat, city.lng, CITY_FALLBACK_RADIUS_KM),
-    };
+        return {
+          type: 'Polygon',
+          coordinates: circlePolygon(city.lat, city.lng, CITY_FALLBACK_RADIUS_KM),
+        };
+      }
+    );
   }
 }

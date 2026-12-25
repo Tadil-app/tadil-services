@@ -1,5 +1,5 @@
 import { useToast } from "@/composables";
-import { apiClient } from "@/integration/api";
+import { useCatalogStore } from "@/stores";
 import {
   DisplayAlterationDTO,
   DisplayModelDTO,
@@ -59,6 +59,7 @@ function isPointInPolygon(point: Point, polygon: Point[]): boolean {
 export function usePredefinedModel() {
   const { showToast, dismissToast } = useToast();
   const { t } = useI18n();
+  const catalogStore = useCatalogStore();
   const isLoadingModels = ref<boolean>(false);
 
   // --- Computed ---
@@ -144,10 +145,7 @@ export function usePredefinedModel() {
     try {
       const validCategories = new Set(Object.values(ModelCategory));
       const categoryFilter = validCategories.has(category) ? category : undefined;
-      const { data } = await apiClient.customerControllerGetModels(
-        categoryFilter ? { category: categoryFilter } : {},
-      );
-      models.value = data;
+      models.value = await catalogStore.getModels(categoryFilter);
     } catch (error) {
       console.error("[tadil] Failed to load models", { category, error });
       showToast({ message: t("common.errors.loadModels"), color: "danger" });
@@ -166,15 +164,15 @@ export function usePredefinedModel() {
     selectedImage.value = undefined;
 
     try {
-      const { data } = await apiClient.customerControllerGetModelImages(modelId);
-      modelImages.value = data;
+      modelImages.value = await catalogStore.getModelImages(modelId);
       loadedImagesModelId.value = modelId;
-      if (data.length === 0) {
+      if (modelImages.value.length === 0) {
         selectedImage.value = undefined;
         return;
       }
       selectedImage.value =
-        data.find((image) => image.id === previousImageId) ?? data[0];
+        modelImages.value.find((image) => image.id === previousImageId) ??
+        modelImages.value[0];
     } catch (error) {
       showToast({ message: t("common.errors.loadImages"), color: "danger" });
     }
@@ -184,10 +182,7 @@ export function usePredefinedModel() {
     const targetId = sectionId || selectedSection.value?.id;
     if (!targetId) return;
     try {
-      const { data } = await apiClient.customerControllerGetAlterations({
-        sectionId: targetId,
-      });
-      alterations.value = data;
+      alterations.value = await catalogStore.getAlterations(targetId);
     } catch (error) {
       showToast({ message: t("common.errors.loadAlterations"), color: "danger" });
     }
