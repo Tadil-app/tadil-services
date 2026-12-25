@@ -1,8 +1,11 @@
 import { apiClient } from "@/integration/api";
 import type { DisplayCityDTO, DisplayDistrictDTO } from "@/integration/dtos";
+import { withTtlCache } from "@/utils/ttlCache.util";
 import { Preferences } from "@capacitor/preferences";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
+
+const COVERAGE_TTL_MS = 2 * 60 * 1000;
 
 // Bump when the gate rules change (e.g. served districts) so users re-pick.
 const CITY_ID_KEY = "coverageCityId.v2";
@@ -44,14 +47,28 @@ export const useCoverageStore = defineStore("coverage", () => {
 
       if (Number.isFinite(cityId)) {
         try {
-          const { data } =
-            await apiClient.locationsControllerGetCoverage(cityId);
+          const data = await withTtlCache(
+            `coverage.city.${cityId}`,
+            COVERAGE_TTL_MS,
+            async () => {
+              const { data } =
+                await apiClient.locationsControllerGetCoverage(cityId);
+              return data;
+            }
+          );
           selectedCity.value = data;
 
           if (districtIdRaw) {
             try {
-              const { data: districts } =
-                await apiClient.locationsControllerGetDistricts(cityId);
+              const districts = await withTtlCache(
+                `locations.districts.${cityId}.0`,
+                COVERAGE_TTL_MS,
+                async () => {
+                  const { data: districts } =
+                    await apiClient.locationsControllerGetDistricts(cityId);
+                  return districts;
+                }
+              );
               selectedDistrict.value =
                 districts.find((d) => d.id === districtIdRaw) ?? null;
             } catch {

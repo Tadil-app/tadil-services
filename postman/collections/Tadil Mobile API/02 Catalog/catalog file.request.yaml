@@ -1,0 +1,14 @@
+$kind: http-request
+method: GET
+url: '{{catalog_file_url}}'
+order: 4500
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('catalog image can be downloaded', () => pm.response.to.have.status(200));
+      pm.test('catalog images are publicly immutable', () => {
+        const cacheControl = pm.response.headers.get('Cache-Control') || '';
+        pm.expect(cacheControl).to.include('public');
+        pm.expect(cacheControl).to.include('immutable');
+      });

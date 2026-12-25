@@ -59,11 +59,10 @@ import {
   IonFooter,
 } from "@ionic/vue";
 import { computed, ref } from "vue";
-import { useCartStore } from "@/stores";
+import { useCartStore, useCatalogStore } from "@/stores";
 import type { SelectedAlteration, SelectedSection } from "@/types/cart.types";
 import { SecondaryHeader } from "@/components";
 import { useRouter } from "vue-router";
-import { apiClient } from "@/integration/api";
 import type { DisplayAlterationDTO } from "@/integration/dtos";
 import { calculateConfigurationPrice } from "@/utils";
 import { useToast } from "@/composables";
@@ -76,6 +75,7 @@ const props = defineProps<{
 }>();
 
 const cartStore = useCartStore();
+const catalogStore = useCatalogStore();
 const router = useRouter();
 const { showToast } = useToast();
 const { t } = useI18n();
@@ -111,10 +111,9 @@ async function handleEditAlteration(
   
   try {
     const isCustom = cartItem.value?.model.id.startsWith("custom");
-    const { data } = await apiClient.customerControllerGetAlterations(
-      isCustom ? {} : { sectionId: section.sectionId }
+    availableAlterations.value = await catalogStore.getAlterations(
+      isCustom ? undefined : section.sectionId
     );
-    availableAlterations.value = data;
     isEditModalOpen.value = true;
   } catch (error) {
     showToast({ message: t("common.errors.loadAlterations"), color: "danger" });

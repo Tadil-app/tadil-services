@@ -1,8 +1,12 @@
 import { apiClient } from "@/integration/api";
 import { DisplayBoundaryDTO, DisplayCityDTO, DisplayDistrictDTO } from "@/integration/dtos";
 import { loadGoogleMaps } from "@/utils";
+import { withTtlCache } from "@/utils/ttlCache.util";
 import { defineStore } from "pinia";
 import { ref } from "vue";
+
+const LIST_TTL_MS = 5 * 60 * 1000;
+const BOUNDARY_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface GeocodedStreet {
   street: string;
@@ -40,10 +44,13 @@ export const useLocationsStore = defineStore("locations", () => {
       } = {};
       if (term.trim()) query.search = term.trim();
       if (options?.servedOnly) query.servedOnly = true;
-      const { data } = await apiClient.locationsControllerGetCities(
-        Object.keys(query).length ? query : undefined
-      );
-      cities.value = data;
+      const cacheKey = `locations.cities.${query.search ?? ""}.${query.servedOnly ? "1" : "0"}`;
+      cities.value = await withTtlCache(cacheKey, LIST_TTL_MS, async () => {
+        const { data } = await apiClient.locationsControllerGetCities(
+          Object.keys(query).length ? query : undefined
+        );
+        return data;
+      });
     } catch (error) {
       console.error("Failed to fetch cities", error);
     } finally {
@@ -62,9 +69,16 @@ export const useLocationsStore = defineStore("locations", () => {
     loadingDistricts.value = true;
     try {
       const query = options?.servedOnly ? { servedOnly: true } : undefined;
-      const { data } = await apiClient.locationsControllerGetDistricts(
-        cityId,
-        query
+      const data = await withTtlCache(
+        `locations.districts.${cityId}.${options?.servedOnly ? "1" : "0"}`,
+        LIST_TTL_MS,
+        async () => {
+          const { data } = await apiClient.locationsControllerGetDistricts(
+            cityId,
+            query
+          );
+          return data;
+        }
       );
       districtsByCity.value[cityId] = data;
       return data;
@@ -80,8 +94,15 @@ export const useLocationsStore = defineStore("locations", () => {
     if (districtId in districtBoundaries.value)
       return districtBoundaries.value[districtId];
     try {
-      const { data } =
-        await apiClient.locationsControllerGetDistrictBoundary(districtId);
+      const data = await withTtlCache(
+        `locations.district-boundary.${districtId}`,
+        BOUNDARY_TTL_MS,
+        async () => {
+          const { data } =
+            await apiClient.locationsControllerGetDistrictBoundary(districtId);
+          return data ?? null;
+        }
+      );
       districtBoundaries.value[districtId] = data ?? null;
       return data ?? null;
     } catch (error) {
@@ -93,8 +114,15 @@ export const useLocationsStore = defineStore("locations", () => {
   async function fetchCityBoundary(cityId: number) {
     if (cityId in cityBoundaries.value) return cityBoundaries.value[cityId];
     try {
-      const { data } =
-        await apiClient.locationsControllerGetCityBoundary(cityId);
+      const data = await withTtlCache(
+        `locations.city-boundary.${cityId}`,
+        BOUNDARY_TTL_MS,
+        async () => {
+          const { data } =
+            await apiClient.locationsControllerGetCityBoundary(cityId);
+          return data ?? null;
+        }
+      );
       cityBoundaries.value[cityId] = data ?? null;
       return data ?? null;
     } catch (error) {

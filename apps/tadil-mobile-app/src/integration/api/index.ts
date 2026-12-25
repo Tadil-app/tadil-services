@@ -1,4 +1,5 @@
 import { Api } from "./api-client";
+import { stripAuthorizationForPublicCache } from "@/utils/publicApiCache.util";
 
 const apiBaseUrl = (import.meta.env.VITE_TADIL_MOBILE_API_URL as string | undefined)?.replace(
   /\/$/,
@@ -38,6 +39,7 @@ apiInstance.instance.interceptors.request.use((config) => {
   if (config.data instanceof FormData) {
     config.timeout = UPLOAD_TIMEOUT_MS;
   }
+  stripAuthorizationForPublicCache(config);
   return config;
 });
 

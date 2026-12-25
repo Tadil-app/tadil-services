@@ -6,6 +6,7 @@ They run against a live API, an isolated PostgreSQL database, and MinIO.
 ## What is covered
 
 - Public locations, markets, waitlist, catalog, and delivery fee
+- `Cache-Control` on public catalog/location/file GETs, and `no-store` on private or mutating routes
 - Customer signup, login, profile, and addresses
 - Tailor and courier login approval
 - Order lifecycle from checkout to customer receipt, with local payment skip
@@ -31,5 +32,7 @@ The development database `tadil` is left unchanged.
 
 The GitHub workflow `.github/workflows/mobile-api-functional.yml` runs on every
 pull request. It starts PostgreSQL and MinIO, then executes the same npm script.
+`.github/workflows/pr-unit-tests.yml` also runs on every pull request: API cache
+unit tests (`npm run test:cache`) and mobile app cache unit tests (`npm run test:cache:app`).
 
 The Postman collection lives in `postman/collections/Tadil Mobile API`.

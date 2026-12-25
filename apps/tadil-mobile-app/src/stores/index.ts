@@ -7,3 +7,4 @@ export * from "./useTailorOrders.store";
 export * from "./useCourierOrders.store";
 export * from "./useLocations.store";
 export * from "./useCoverage.store";
+export * from "./useCatalog.store";

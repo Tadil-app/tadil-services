@@ -11,3 +11,8 @@ scripts:
       pm.test('boundary is a polygon', () => {
         pm.expect(['Polygon', 'MultiPolygon']).to.include(body.type);
       });
+      pm.test('city boundary is CDN-cacheable for a day', () => {
+        const cacheControl = pm.response.headers.get('Cache-Control') || '';
+        pm.expect(cacheControl).to.include('public');
+        pm.expect(cacheControl).to.include('max-age=86400');
+      });

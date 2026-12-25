@@ -4,6 +4,7 @@ import { CustomerModule } from './customer/customer.modules';
 import { AppController } from './app.controller';
 import { CommonModule } from './common/common.module';
 import { AuditInterceptor } from './common/audit.interceptor';
+import { HttpCacheInterceptor } from './common/cache/http-cache.interceptor';
 import { TailorModule } from './tailor/tailor.module';
 import { CourierModule } from './courier/courier.module';
 import { AuthModule } from './auth/auth.module';
@@ -16,6 +17,9 @@ import { NotificationsModule } from './notifications/notifications.module';
 @Module({
   imports: [CommonModule, CustomerModule, TailorModule, CourierModule, AuthModule, WalletModule, ChatModule, LocationsModule, WaybillModule, NotificationsModule],
   controllers: [AppController],
-  providers: [{ provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
+  providers: [
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: HttpCacheInterceptor },
+  ],
 })
 export class AppModule {}

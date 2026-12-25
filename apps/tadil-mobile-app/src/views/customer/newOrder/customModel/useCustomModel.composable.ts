@@ -1,5 +1,6 @@
 import { useToast } from "@/composables";
 import { apiClient } from "@/integration/api";
+import { useCatalogStore } from "@/stores";
 import { DisplayAlterationDTO, Point } from "@/integration/dtos";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { computed, ref } from "vue";
@@ -22,6 +23,7 @@ const availableAlterations = ref<DisplayAlterationDTO[]>([]);
 export function useCustomModel() {
   const { showToast } = useToast();
   const { t } = useI18n();
+  const catalogStore = useCatalogStore();
   const isLoading = ref(false);
 
   const totalAlterationsCount = computed(() => {
@@ -56,8 +58,7 @@ export function useCustomModel() {
 
   async function getAlterations() {
     try {
-      const { data } = await apiClient.customerControllerGetAlterations();
-      availableAlterations.value = data;
+      availableAlterations.value = await catalogStore.getAlterations();
     } catch (error) {
       showToast({ message: t("common.errors.loadAlterations"), color: "danger" });
     }
