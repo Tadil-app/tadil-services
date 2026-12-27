@@ -12,6 +12,7 @@
 - Managing manual tailor assignments for pending orders.
 - Fulfilling and rejecting payout requests from service providers.
 - Providing data to the admin web client for overall platform management.
+- **Health**: `GET /api/health` is public, checks the database, and returns `{ "status": "ok" }`.
 
 ## Location
 `apps/tadil-api`

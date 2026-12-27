@@ -8,6 +8,7 @@ import { UsersModule } from './users/users.module';
 import { OrdersModule } from './orders/orders.module';
 import { LocationsModule } from './locations/locations.module';
 import { AppController } from './app.controller';
+import { HealthController } from './health.controller';
 import { CommonModule } from './common/common.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
@@ -29,7 +30,7 @@ import { SettingsController } from './settings.controller';
     LocationsModule,
     AuditModule,
   ],
-  controllers: [AppController, CatalogSortingController, SettingsController],
+  controllers: [AppController, HealthController, CatalogSortingController, SettingsController],
   providers: [
     { provide: APP_GUARD, useClass: SessionGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
