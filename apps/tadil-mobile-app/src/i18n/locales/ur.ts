@@ -94,6 +94,7 @@ export const ur = {
       addToCartFailed: "آئٹم کو کارٹ میں شامل کرنے میں ناکام۔",
       uploadImage: "تصویر اپ لوڈ کرنے میں ناکام۔",
       requiredField: "یہ فیلڈ مطلوبہ ہے",
+      rateLimited: "بہت زیادہ کوششیں۔ براہ کرم انتظار کریں اور دوبارہ کوشش کریں۔",
     },
   },
   login: {

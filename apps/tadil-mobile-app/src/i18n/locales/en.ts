@@ -94,6 +94,7 @@ export const en = {
       addToCartFailed: "Failed to add item to cart.",
       uploadImage: "Failed to upload image.",
       requiredField: "This field is required",
+      rateLimited: "Too many attempts. Please wait and try again.",
     },
   },
   login: {

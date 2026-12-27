@@ -18,6 +18,7 @@
 - **Media Processing**: Specialized endpoints for uploading voice recordings and images for chat, with automated URL mapping.
 - **Caching**: Public catalog, location, and file GETs send `Cache-Control` so Railway CDN can serve them. When `REDIS_URL` is set, those reads are also cached in Redis and invalidated when the admin API or a worker address changes.
 - **Health**: `GET /api/health` checks the database and returns `{ "status": "ok" }` with `Cache-Control: no-store`.
+- **Rate limits**: requests are limited per client IP. Login and signup are also limited per phone number. Waitlist, uploads, and chat sends have tighter budgets. Over the limit the API returns HTTP 429 with `Retry-After`. Counters use Redis when `REDIS_URL` is set, otherwise process memory. In production, or when `TRUST_PROXY=true`, the API trusts one proxy hop for the client IP.
 
 ## Location
 `apps/tadil-mobile-api`

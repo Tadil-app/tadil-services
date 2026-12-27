@@ -3,6 +3,12 @@ import { DbClient } from '@tadil-database';
 import { isDeletedAccountPhone } from '@tadil-users';
 import { WsException } from '@nestjs/websockets';
 import type { JwtPayload } from 'jsonwebtoken';
+import {
+  isSessionValid,
+  tokenIssuedAtMs,
+} from './session-validity';
+
+export { isSessionValid, sessionCutoff, tokenIssuedAtMs } from './session-validity';
 
 export async function assertAccountActive(
   db: DbClient,
@@ -19,20 +25,14 @@ export async function assertAccountActive(
   if (!user || isDeletedAccountPhone(user.phone)) {
     throw new UnauthorizedException();
   }
-  if (!isSessionValid((payload as JwtPayload).iat, user.sessionsValidAfter)) {
+  if (
+    !isSessionValid(
+      tokenIssuedAtMs(payload as JwtPayload),
+      user.sessionsValidAfter
+    )
+  ) {
     throw new UnauthorizedException();
   }
-}
-
-/** iat is in whole seconds; sessionsValidAfter is stored truncated to seconds. */
-export function isSessionValid(iat: number | undefined, validAfter: Date | null): boolean {
-  if (!validAfter) return true;
-  return typeof iat === 'number' && iat * 1000 >= validAfter.getTime();
-}
-
-/** Logout time, truncated to seconds so a token issued later that second still works. */
-export function sessionCutoff(now = Date.now()): Date {
-  return new Date(Math.floor(now / 1000) * 1000);
 }
 
 export async function assertSocketAccountActive(

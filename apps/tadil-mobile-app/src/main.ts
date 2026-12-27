@@ -6,7 +6,7 @@ import { apiInstance } from "./integration/api";
 import { getPaymentReturnPath, getTailorOrderPath } from "./utils";
 import { initPushNotifications } from "./push/pushNotifications";
 
-import { IonicVue, iosTransitionAnimation } from "@ionic/vue";
+import { IonicVue, iosTransitionAnimation, toastController } from "@ionic/vue";
 
 /* Core CSS required for Ionic components to work properly */
 import "@ionic/vue/css/core.css";
@@ -67,6 +67,14 @@ const authStore = useAuthStore();
 apiInstance.instance.interceptors.response.use(undefined, async (error) => {
   if (error?.response?.status === 401) {
     await authStore.noteUnauthorized(error?.config?.headers);
+  }
+  if (error?.response?.status === 429) {
+    const toast = await toastController.create({
+      message: String(i18n.global.t("common.errors.rateLimited")),
+      duration: 3500,
+      color: "warning",
+    });
+    await toast.present();
   }
   return Promise.reject(error);
 });

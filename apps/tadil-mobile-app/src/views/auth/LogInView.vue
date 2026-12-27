@@ -28,6 +28,9 @@
               <p v-if="phoneNumberErrorMessage" class="text-sm text-danger">
                 {{ phoneNumberErrorMessage }}
               </p>
+              <p v-if="loginErrorMessage" class="text-sm text-danger">
+                {{ loginErrorMessage }}
+              </p>
             </div>
 
             <IonButton expand="block" color="primary" type="submit" class="login-button" @click="onLogin" :disabled="isLoading">
@@ -44,6 +47,9 @@
             </h2>
             <IonInput v-model="firstName" :label="$t('login.form.signup.firstName.label')" label-placement="floating" fill="solid" :placeholder="$t('login.form.signup.firstName.placeholder')" required />
             <IonInput v-model="lastName" :label="$t('login.form.signup.lastName.label')" label-placement="floating" fill="solid" :placeholder="$t('login.form.signup.lastName.placeholder')" required />
+            <p v-if="loginErrorMessage" class="text-sm text-danger">
+              {{ loginErrorMessage }}
+            </p>
 
             <div class="pt-5 space-y-3">
               <IonButton expand="block" color="primary" class="w-full" @click="onCompleteProfile" :disabled="isLoading">
@@ -98,6 +104,7 @@ const statusMessage = ref("");
 
 const phoneNumber = ref<string>("");
 const phoneNumberErrorMessage = ref<string>("");
+const loginErrorMessage = ref<string>("");
 
 const firstName = ref("");
 const lastName = ref("");
@@ -111,6 +118,7 @@ onIonViewWillEnter(() => {
   firstName.value = "";
   lastName.value = "";
   phoneNumberErrorMessage.value = "";
+  loginErrorMessage.value = "";
 });
 
 function internalRedirect(value: unknown): string | undefined {
@@ -143,6 +151,7 @@ async function onLogin() {
   if (!validatePhoneNumber()) return;
 
   isLoading.value = true;
+  loginErrorMessage.value = "";
   try {
     const response = await authStore.login(phoneNumber.value);
 
@@ -159,6 +168,9 @@ async function onLogin() {
     }
   } catch (error) {
     console.error("Login error", error);
+    loginErrorMessage.value = isRateLimited(error)
+      ? t("common.errors.rateLimited")
+      : "";
   } finally {
     isLoading.value = false;
   }
@@ -168,6 +180,7 @@ async function onCompleteProfile() {
   if (!firstName.value || !lastName.value) return;
 
   isLoading.value = true;
+  loginErrorMessage.value = "";
   try {
     const response = await authStore.completeProfile(phoneNumber.value, firstName.value, lastName.value);
     if (response.status === "authenticated") {
@@ -175,9 +188,16 @@ async function onCompleteProfile() {
     }
   } catch (error) {
     console.error("Complete profile error", error);
+    loginErrorMessage.value = isRateLimited(error)
+      ? t("common.errors.rateLimited")
+      : "";
   } finally {
     isLoading.value = false;
   }
+}
+
+function isRateLimited(error: unknown): boolean {
+  return (error as { response?: { status?: number } })?.response?.status === 429;
 }
 
 function returnToApp() {

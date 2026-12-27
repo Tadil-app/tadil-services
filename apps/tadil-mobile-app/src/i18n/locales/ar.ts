@@ -94,6 +94,7 @@ export const ar = {
       addToCartFailed: "فشل إضافة القطعة إلى السلة.",
       uploadImage: "فشل رفع الصورة.",
       requiredField: "هذا الحقل مطلوب",
+      rateLimited: "محاولات كثيرة جداً. انتظر ثم حاول مرة أخرى.",
     },
   },
   login: {

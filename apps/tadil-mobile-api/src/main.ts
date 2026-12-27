@@ -16,6 +16,14 @@ import { assertJwtSecretConfigured } from './app/auth/jwt-secret';
 async function bootstrap() {
   assertJwtSecretConfigured();
   const app = await NestFactory.create(AppModule);
+  // One proxy hop (Railway) so rate limits use the client IP, not the proxy.
+  // Local and functional tests leave this off and use the socket address.
+  if (
+    process.env.TRUST_PROXY === 'true' ||
+    process.env.NODE_ENV === 'production'
+  ) {
+    app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  }
   app.enableCors({
     origin: '*', // or your frontend domain
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

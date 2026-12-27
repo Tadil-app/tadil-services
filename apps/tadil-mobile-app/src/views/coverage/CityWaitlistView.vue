@@ -117,7 +117,9 @@ async function submit() {
     joined.value = true;
   } catch (err) {
     console.error("Waitlist join failed", err);
-    error.value = t("coverage.waitlist.error");
+    const status = (err as { response?: { status?: number } })?.response?.status;
+    error.value =
+      status === 429 ? t("common.errors.rateLimited") : t("coverage.waitlist.error");
   } finally {
     submitting.value = false;
   }
