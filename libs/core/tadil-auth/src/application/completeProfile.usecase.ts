@@ -1,6 +1,7 @@
 import { InvalidCommandException } from '@tadil-common';
 import { UsersRepository, User, ROLE, isDeletedAccountPhone } from '@tadil-users';
 import * as jwt from 'jsonwebtoken';
+import { sessionTokenClaims } from './session-token';
 
 export class CompleteProfileUseCase {
   constructor(
@@ -37,11 +38,9 @@ export class CompleteProfileUseCase {
 
     await this._usersRepository.updateUser(updatedUser);
 
-    const token = jwt.sign(
-      { sub: user.id, phone: user.phone, role: user.role },
-      this._jwtSecret,
-      { expiresIn: '30d' }
-    );
+    const token = jwt.sign(sessionTokenClaims(user), this._jwtSecret, {
+      expiresIn: '30d',
+    });
 
     return { token, user: updatedUser };
   }

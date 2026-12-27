@@ -1,6 +1,7 @@
 import { InvalidCommandException } from '@tadil-common';
 import { UsersRepository, LOGIN_REQUEST_STATUS } from '@tadil-users';
 import * as jwt from 'jsonwebtoken';
+import { sessionTokenClaims } from './session-token';
 
 export class ApproveLoginRequestUseCase {
   constructor(
@@ -15,11 +16,9 @@ export class ApproveLoginRequestUseCase {
       throw new InvalidCommandException('User not found');
     }
 
-    const token = jwt.sign(
-      { sub: user.id, phone: user.phone, role: user.role },
-      this._jwtSecret,
-      { expiresIn: '30d' }
-    );
+    const token = jwt.sign(sessionTokenClaims(user), this._jwtSecret, {
+      expiresIn: '30d',
+    });
 
     await this._usersRepository.updateUser({
       ...user,

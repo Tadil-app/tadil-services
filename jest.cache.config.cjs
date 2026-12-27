@@ -6,6 +6,7 @@ module.exports = {
   testMatch: [
     '<rootDir>/apps/tadil-mobile-api/src/app/common/cache/**/*.spec.ts',
     '<rootDir>/apps/tadil-mobile-api/src/app/common/rate-limit/**/*.spec.ts',
+    '<rootDir>/apps/tadil-mobile-api/src/app/auth/account-status.spec.ts',
     '<rootDir>/apps/tadil-api/src/app/common/cache/**/*.spec.ts',
   ],
   transform: {

@@ -8,6 +8,7 @@ import {
 } from '@tadil-users';
 import * as jwt from 'jsonwebtoken';
 import { v4 as uuid } from 'uuid';
+import { sessionTokenClaims } from './session-token';
 
 export type LoginStatus = 'authenticated' | 'signup_required' | 'pending' | 'rejected';
 
@@ -105,10 +106,8 @@ export class LoginUseCase {
   }
 
   private _generateToken(user: User): string {
-    return jwt.sign(
-      { sub: user.id, phone: user.phone, role: user.role },
-      this._jwtSecret,
-      { expiresIn: '30d' }
-    );
+    return jwt.sign(sessionTokenClaims(user), this._jwtSecret, {
+      expiresIn: '30d',
+    });
   }
 }
