@@ -20,6 +20,7 @@ module.exports = {
   },
   moduleNameMapper: {
     '^@tadil-database$': '<rootDir>/libs/infra/tadil-database/src/dbClient.ts',
+    '^@tadil-users$': '<rootDir>/libs/core/tadil-users/src/application/user.model.ts',
   },
   moduleFileExtensions: ['ts', 'js', 'json'],
   clearMocks: true,

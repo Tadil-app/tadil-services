@@ -12,6 +12,7 @@ import { ApiParam, ApiTags } from '@nestjs/swagger';
 import { DataReader } from '@tadil-database';
 import { ROLE } from '@tadil-users';
 import { UpdateSortingDTO } from '../dtos';
+import { activeUsersWhere } from '../activeUsersWhere';
 import { AuthenticatedRoute } from '../../auth/decorators/authenticated.decorator';
 
 @Controller('users')
@@ -43,7 +44,7 @@ export class UsersSortingController {
     }
 
     const users = await this._dataReader.queries.user.findMany({
-      where: { role: user.role },
+      where: activeUsersWhere(user.role),
       orderBy: [{ sorting: 'asc' }, { id: 'asc' }],
       select: { id: true },
     });
