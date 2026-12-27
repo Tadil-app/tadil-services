@@ -20,6 +20,7 @@ import {
 } from '@tadil-users';
 import { RequirePermissions } from '../../auth/decorators/permissions.decorator';
 import { mapWorkerUser } from '../mapWorkerUser';
+import { activeUsersWhere } from '../activeUsersWhere';
 
 @Controller('couriers')
 @ApiTags('Couriers')
@@ -45,19 +46,7 @@ export class CouriersController {
     const pageNumber = Math.max(1, parseInt(page ?? '1', 10) || 1);
     const size = Math.min(100, Math.max(1, parseInt(pageSize ?? '20', 10) || 20));
 
-    const term = search?.trim();
-    const where = {
-      role: ROLE.COURIER,
-      ...(term
-        ? {
-            OR: [
-              { firstName: { contains: term, mode: 'insensitive' as const } },
-              { lastName: { contains: term, mode: 'insensitive' as const } },
-              { phone: { contains: term, mode: 'insensitive' as const } },
-            ],
-          }
-        : {}),
-    };
+    const where = activeUsersWhere(ROLE.COURIER, search);
 
     const [total, users, sortingMax] = await Promise.all([
       this._dataReader.queries.user.count({ where }),
@@ -68,7 +57,9 @@ export class CouriersController {
         skip: (pageNumber - 1) * size,
         take: size,
       }),
-      this._dataReader.queries.user.count({ where: { role: ROLE.COURIER } }),
+      this._dataReader.queries.user.count({
+        where: activeUsersWhere(ROLE.COURIER),
+      }),
     ]);
 
     const data = users.map((user) => mapWorkerUser(user));
