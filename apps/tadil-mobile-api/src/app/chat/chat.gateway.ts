@@ -18,6 +18,8 @@ import { DeleteMessageDto } from './dtos/deleteMessage.dto';
 import { EditMessageDto } from './dtos/editMessage.dto';
 import { signedFileUrl } from '../common/files/file.link';
 import { AuditInterceptor } from '../common/audit.interceptor';
+import { chatSendRule } from '../common/rate-limit/rate-limit.policy';
+import { RateLimitService } from '../common/rate-limit/rate-limit.service';
 
 @UseInterceptors(AuditInterceptor)
 @WebSocketGateway({
@@ -39,7 +41,8 @@ export class ChatGateway {
     @Inject('EditMessageUseCase')
     private readonly _editMessageUseCase: EditMessageUseCase,
     private readonly _db: DbClient,
-    private readonly _chatNotifier: ChatNotifier
+    private readonly _chatNotifier: ChatNotifier,
+    private readonly _rateLimit: RateLimitService
   ) {
     this.logger.log('ChatGateway initialized');
   }
@@ -67,6 +70,12 @@ export class ChatGateway {
     const senderId = await this._assertAccess(client, dto?.orderId, dto?.channel);
     if (!['TEXT', 'IMAGE', 'AUDIO'].includes(dto.type) || typeof dto.content !== 'string' || !dto.content.trim()) {
       throw new WsException('Invalid message');
+    }
+    if (this._rateLimit.enabled()) {
+      const decision = await this._rateLimit.consume([chatSendRule(senderId)]);
+      if (!decision.allowed) {
+        throw new WsException('Too many requests. Try again later.');
+      }
     }
 
     const { message, created } = await this._sendMessageUseCase.execute({

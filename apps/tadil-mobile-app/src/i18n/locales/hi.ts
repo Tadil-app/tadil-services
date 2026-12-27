@@ -94,6 +94,7 @@ export const hi = {
       addToCartFailed: "कार्ट में आइटम जोड़ने में विफल।",
       uploadImage: "छवि अपलोड करने में विफल।",
       requiredField: "यह फ़ील्ड आवश्यक है",
+      rateLimited: "बहुत अधिक प्रयास। कृपया प्रतीक्षा करें और फिर कोशिश करें।",
     },
   },
   login: {
