@@ -13,7 +13,7 @@
         :disabled="page <= 1"
         @click="go(page - 1)"
       >
-        <ChevronLeft class="h-4 w-4" />
+        <ChevronLeft class="h-4 w-4 rtl:rotate-180" />
       </Button>
       <span class="px-3 text-muted-foreground">
         {{ $t("common.pagination.pageOf", { page, pages: totalPages }) }}
@@ -24,7 +24,7 @@
         :disabled="page >= totalPages"
         @click="go(page + 1)"
       >
-        <ChevronRight class="h-4 w-4" />
+        <ChevronRight class="h-4 w-4 rtl:rotate-180" />
       </Button>
     </div>
   </div>
