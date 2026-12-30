@@ -40,6 +40,7 @@ function openReturnPage({
     navigator: { language },
     window: { Capacitor: capacitor, location: { search, replace } },
     URL,
+    URLSearchParams,
     console: { error },
   });
   return { page, replace, error };
@@ -94,6 +95,27 @@ describe("hosted payment return", () => {
     expect(page.getElementById("return-status")?.textContent).toContain("Automatic return is unavailable");
     expect(page.querySelector("a")?.href).toContain("id=payment-123");
     expect(page.querySelector("a")?.textContent).toBe("Open Tadil");
+  });
+
+  it("keeps the local verification link and payment query when native navigation throws", () => {
+    const { page, replace, error } = openReturnPage({
+      capacitor: { isNativePlatform: () => true, getServerUrl: () => "capacitor://localhost" },
+      search: "?id=payment-123&status=failed&message=DECLINED",
+      navigationFails: true,
+    });
+    const target = "capacitor://localhost/customer/checkout/verify?id=payment-123&status=failed&message=DECLINED";
+    expect(replace).toHaveBeenCalledWith(target);
+    expect(page.querySelector("a")?.href).toBe(target);
+    expect(error).toHaveBeenCalledOnce();
+    expect(page.getElementById("return-status")?.textContent).toContain("Reopen Tadil");
+  });
+
+  it("uses the local verification route instead of a path or query in the bridge URL", () => {
+    const { replace } = openReturnPage({
+      capacitor: { isNativePlatform: () => true, getServerUrl: () => "capacitor://localhost/old?stale=1#old" },
+      search: "?id=payment-123&status=paid",
+    });
+    expect(replace).toHaveBeenCalledWith("capacitor://localhost/customer/checkout/verify?id=payment-123&status=paid");
   });
 
   it.each(["https://example.com", "javascript:alert(1)", "https://user:password@localhost", "not a URL"])(

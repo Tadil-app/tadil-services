@@ -2,14 +2,157 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
     <title>Tadil</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --background: #fffaf6;
+        --text: #4a1723;
+        --primary: #501a2e;
+        --on-primary: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: #180d11;
+          --text: #fff4f1;
+          --primary: #ead3d6;
+          --on-primary: #501a2e;
+        }
+      }
+      body {
+        box-sizing: border-box;
+        margin: 0;
+        padding: max(24px, env(safe-area-inset-top))
+          max(24px, env(safe-area-inset-right))
+          max(24px, env(safe-area-inset-bottom))
+          max(24px, env(safe-area-inset-left));
+        background: var(--background);
+        color: var(--text);
+        font: 1rem/1.6 system-ui, sans-serif;
+      }
+      main {
+        max-width: 28rem;
+        margin: 2rem auto;
+        overflow-wrap: anywhere;
+      }
+      h1 {
+        font-size: 1.5rem;
+        line-height: 1.3;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        box-sizing: border-box;
+        min-height: 48px;
+        padding: 12px 24px;
+        border-radius: 14px;
+        background: var(--primary);
+        color: var(--on-primary);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid var(--text);
+        outline-offset: 4px;
+      }
+    </style>
   </head>
   <body>
+    <main>
+      <h1 id="return-title">Return to Tadil</h1>
+      <p id="return-status" role="status" aria-live="polite">
+        Open Tadil to verify your payment and order.
+      </p>
+      <p id="return-help">
+        If the app does not open, close this window and reopen Tadil.
+        Check your orders before attempting another payment.
+      </p>
+      <a id="return-link" href="tadil://checkout/verify">Open Tadil</a>
+    </main>
     <script>
+      const messages = {
+        ar: {
+          title: "العودة إلى تعديل",
+          status: "افتح تعديل للتحقق من حالة الدفع والطلب.",
+          help: "إذا لم يفتح التطبيق، أغلق هذه النافذة وأعد فتح تعديل. تحقق من طلباتك قبل محاولة الدفع مرة أخرى.",
+          action: "فتح تعديل",
+          error: "تعذرت العودة تلقائياً. أعد فتح تعديل للتحقق من حالة الدفع والطلب.",
+        },
+        en: {
+          title: "Return to Tadil",
+          status: "Open Tadil to verify your payment and order.",
+          help: "If the app does not open, close this window and reopen Tadil. Check your orders before attempting another payment.",
+          action: "Open Tadil",
+          error: "Automatic return is unavailable. Reopen Tadil to verify your payment and order.",
+        },
+        hi: {
+          title: "Tadil पर वापस जाएँ",
+          status: "अपने भुगतान और ऑर्डर की स्थिति जाँचने के लिए Tadil खोलें।",
+          help: "अगर ऐप नहीं खुलता है, तो यह विंडो बंद करें और Tadil फिर से खोलें। दोबारा भुगतान करने से पहले अपने ऑर्डर जाँचें।",
+          action: "Tadil खोलें",
+          error: "अपने आप वापस जाना संभव नहीं है। भुगतान और ऑर्डर की स्थिति जाँचने के लिए Tadil फिर से खोलें।",
+        },
+        bn: {
+          title: "Tadil-এ ফিরে যান",
+          status: "আপনার পেমেন্ট ও অর্ডারের অবস্থা যাচাই করতে Tadil খুলুন।",
+          help: "অ্যাপটি না খুললে এই উইন্ডোটি বন্ধ করে আবার Tadil খুলুন। আবার পেমেন্ট করার আগে আপনার অর্ডারগুলো যাচাই করুন।",
+          action: "Tadil খুলুন",
+          error: "স্বয়ংক্রিয়ভাবে ফিরে যাওয়া যাচ্ছে না। পেমেন্ট ও অর্ডারের অবস্থা যাচাই করতে আবার Tadil খুলুন।",
+        },
+        ur: {
+          title: "تعديل پر واپس جائیں",
+          status: "اپنی ادائیگی اور آرڈر کی حالت جانچنے کے لیے تعديل کھولیں۔",
+          help: "اگر ایپ نہ کھلے تو یہ ونڈو بند کریں اور تعديل دوبارہ کھولیں۔ دوبارہ ادائیگی کرنے سے پہلے اپنے آرڈرز چیک کریں۔",
+          action: "تعديل کھولیں",
+          error: "خودکار واپسی ممکن نہیں ہے۔ ادائیگی اور آرڈر کی حالت جانچنے کے لیے تعديل دوبارہ کھولیں۔",
+        },
+      };
+      const language = (navigator.language || "").split("-")[0].toLowerCase();
+      const locale = Object.prototype.hasOwnProperty.call(messages, language) ? language : "ar";
+      const copy = messages[locale];
+      document.documentElement.lang = locale;
+      document.documentElement.dir = locale === "ar" || locale === "ur" ? "rtl" : "ltr";
+      document.getElementById("return-title").textContent = copy.title;
+      document.getElementById("return-status").textContent = copy.status;
+      document.getElementById("return-help").textContent = copy.help;
+      const link = document.getElementById("return-link");
+      link.textContent = copy.action;
+
       const target = new URL("tadil://checkout/verify");
-      const params = new URLSearchParams(window.location.search);
-      params.forEach((value, key) => target.searchParams.set(key, value));
-      window.location.replace(target.toString());
+      target.search = window.location.search;
+      link.href = target.toString();
+
+      try {
+        const bridge = window.Capacitor;
+        if (
+          bridge &&
+          typeof bridge.isNativePlatform === "function" &&
+          bridge.isNativePlatform()
+        ) {
+          // The bank replaced the app document. Its deep-link listener is gone:
+          // reload the local app, using the origin injected by the native bridge.
+          const local = new URL(bridge.getServerUrl());
+          if (
+            !["capacitor:", "http:", "https:"].includes(local.protocol) ||
+            local.hostname !== "localhost" ||
+            local.username ||
+            local.password ||
+            local.port
+          ) {
+            throw new Error("Unsupported native payment return origin");
+          }
+          local.pathname = "/customer/checkout/verify";
+          local.search = window.location.search;
+          local.hash = "";
+          link.href = local.toString();
+        }
+        window.location.replace(link.href);
+      } catch (error) {
+        console.error("Could not return to Tadil after payment", error);
+        document.getElementById("return-status").textContent = copy.error;
+      }
     </script>
   </body>
 </html>

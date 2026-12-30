@@ -26,11 +26,12 @@ The app supports unauthenticated browsing to maximize conversion rates.
 - **Defensive UI:** Protected views (like the Dashboard) use `onIonViewWillEnter` to block unauthorized background API calls during fast Ionic tab transitions, providing an `EmptyState` prompt for guests.
 
 ### Payment Integration (Moyasar 3DS)
-The app integrates Moyasar for payment processing using a seamless "Hybrid Inline" approach to handle 3D Secure (3DS) authentication without reloading the Vue SPA.
+The app integrates Moyasar's inline payment form. Card payments can navigate the WebView to the bank for 3D Secure (3DS) authentication.
 - **Inline Rendering:** The standard credit card form renders natively within the DOM (`CheckoutView.vue`).
 - **Checkout retries:** The app stores a `checkoutKey` for the current cart. Retrying create-order, including cash on delivery, reuses that key so a lost response cannot open a second order. If a previous checkout is still pending payment, checkout resumes that order instead of creating another.
-- **3DS Interception:** If a card requires 3DS verification, the `on_completed` callback intercepts the `initiated` status and securely opens the bank's `transaction_url` using the `@capacitor/inappbrowser` overlay.
-- **Local Interception:** The form sets a dummy local URL (`window.location.origin + '/payment-callback'`) as the callback. The app listens for a `urlChangeEvent` to this specific URL, allowing it to instantly extract the payment parameters and close the WebView overlay without ever hitting the external network or flashing a blank screen.
+- **Payment return:** HTTP(S) app origins return to `/customer/checkout/verify`. The iOS `capacitor://localhost` origin uses the hosted `/payment-return.html`, because Moyasar requires an HTTP(S) callback. In a native WebView, that page uses `Capacitor.getServerUrl()` to reload the local verification route with the payment query. It does not depend on an `appUrlOpen` listener in the app document that the bank navigation already replaced. Outside the native WebView it uses `tadil://checkout/verify`.
+- **Recovery:** The hosted return page always has visible instructions and a retry link, localized for all five app languages without loading the Vue bundle. It does not claim payment success from callback parameters; server-side verification remains authoritative. Nginx serves this page with `Cache-Control: no-store`. Deploying the mobile web service updates this return path for existing iOS installations without a new native build.
+- **Payment diagnostics:** A return with `status=failed&message=DECLINED` reports a generic refusal, not its exact cause. Use the payment `id` in the Moyasar Live dashboard and `metadata.order_id` to correlate the order and inspect provider details. HTTP 200 on the return page only confirms that its HTML was served.
 
 ### Real-time Communication (Order Chat)
 A full-featured chat system integrated into the order management flow.
