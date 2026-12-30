@@ -109,50 +109,78 @@
           error: "خودکار واپسی ممکن نہیں ہے۔ ادائیگی اور آرڈر کی حالت جانچنے کے لیے تعديل دوبارہ کھولیں۔",
         },
       };
-      const language = (navigator.language || "").split("-")[0].toLowerCase();
-      const locale = Object.prototype.hasOwnProperty.call(messages, language) ? language : "ar";
-      const copy = messages[locale];
-      document.documentElement.lang = locale;
-      document.documentElement.dir = locale === "ar" || locale === "ur" ? "rtl" : "ltr";
-      document.getElementById("return-title").textContent = copy.title;
-      document.getElementById("return-status").textContent = copy.status;
-      document.getElementById("return-help").textContent = copy.help;
       const link = document.getElementById("return-link");
-      link.textContent = copy.action;
-
       const target = new URL("tadil://checkout/verify");
       target.search = window.location.search;
       link.href = target.toString();
 
-      try {
+      (async function returnToApp() {
         const bridge = window.Capacitor;
-        if (
+        const nativeApp =
           bridge &&
           typeof bridge.isNativePlatform === "function" &&
-          bridge.isNativePlatform()
-        ) {
-          // The bank replaced the app document. Its deep-link listener is gone:
-          // reload the local app, using the origin injected by the native bridge.
-          const local = new URL(bridge.getServerUrl());
-          if (
-            !["capacitor:", "http:", "https:"].includes(local.protocol) ||
-            local.hostname !== "localhost" ||
-            local.username ||
-            local.password ||
-            local.port
-          ) {
-            throw new Error("Unsupported native payment return origin");
+          bridge.isNativePlatform();
+        let savedLocale = null;
+        let localeTimeout;
+        try {
+          if (nativeApp) {
+            // Native preferences survive the bank navigation and origin change.
+            const preferences = bridge.Plugins && bridge.Plugins.Preferences;
+            if (!preferences || typeof preferences.get !== "function") {
+              throw new Error("Native Preferences plugin is unavailable");
+            }
+            const result = await Promise.race([
+              preferences.get({ key: "locale" }),
+              new Promise((_, reject) => {
+                localeTimeout = setTimeout(
+                  () => reject(new Error("Reading the saved app language timed out")),
+                  1000
+                );
+              }),
+            ]);
+            savedLocale = result.value;
+          } else {
+            savedLocale = window.localStorage.getItem("locale");
           }
-          local.pathname = "/customer/checkout/verify";
-          local.search = window.location.search;
-          local.hash = "";
-          link.href = local.toString();
+        } catch (error) {
+          console.error("Could not read the Tadil language setting", error);
+        } finally {
+          clearTimeout(localeTimeout);
         }
-        window.location.replace(link.href);
-      } catch (error) {
-        console.error("Could not return to Tadil after payment", error);
-        document.getElementById("return-status").textContent = copy.error;
-      }
+        const locale = Object.prototype.hasOwnProperty.call(messages, savedLocale) ? savedLocale : "ar";
+        const copy = messages[locale];
+        document.documentElement.lang = locale;
+        document.documentElement.dir = locale === "ar" || locale === "ur" ? "rtl" : "ltr";
+        document.getElementById("return-title").textContent = copy.title;
+        document.getElementById("return-status").textContent = copy.status;
+        document.getElementById("return-help").textContent = copy.help;
+        link.textContent = copy.action;
+
+        try {
+          if (nativeApp) {
+            // The bank replaced the app document. Its deep-link listener is gone:
+            // reload the local app, using the origin injected by the native bridge.
+            const local = new URL(bridge.getServerUrl());
+            if (
+              !["capacitor:", "http:", "https:"].includes(local.protocol) ||
+              local.hostname !== "localhost" ||
+              local.username ||
+              local.password ||
+              local.port
+            ) {
+              throw new Error("Unsupported native payment return origin");
+            }
+            local.pathname = "/customer/checkout/verify";
+            local.search = window.location.search;
+            local.hash = "";
+            link.href = local.toString();
+          }
+          window.location.replace(link.href);
+        } catch (error) {
+          console.error("Could not return to Tadil after payment", error);
+          document.getElementById("return-status").textContent = copy.error;
+        }
+      })();
     </script>
   </body>
 </html>
