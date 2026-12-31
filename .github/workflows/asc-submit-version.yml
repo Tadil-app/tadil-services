@@ -1,0 +1,315 @@
+name: Submit App Store version
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Marketing version (e.g. 1.0.19)
+        required: true
+        default: "1.0.19"
+      bundle_id:
+        description: App Store Connect bundle ID
+        required: true
+        default: "com.mbtker.Tadil"
+      build_number:
+        description: CFBundleVersion to attach
+        required: true
+        default: "20"
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Attach build, set release notes, submit for review
+        env:
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          VERSION: ${{ inputs.version }}
+          BUNDLE_ID: ${{ inputs.bundle_id }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          python3 - << 'PY'
+          import json, os, time, urllib.error, urllib.parse, urllib.request
+          from base64 import urlsafe_b64encode
+
+          try:
+              from cryptography.hazmat.primitives import hashes, serialization
+              from cryptography.hazmat.primitives.asymmetric import ec
+              from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+          except ImportError:
+              import subprocess, sys
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "cryptography", "-q"])
+              from cryptography.hazmat.primitives import hashes, serialization
+              from cryptography.hazmat.primitives.asymmetric import ec
+              from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+
+          issuer = os.environ["ISSUER_ID"]
+          key_id = os.environ["KEY_ID"]
+          private_key_pem = os.environ["PRIVATE_KEY"].replace("\\n", "\n")
+          if "BEGIN PRIVATE KEY" not in private_key_pem:
+              private_key_pem = (
+                  "-----BEGIN PRIVATE KEY-----\n"
+                  + private_key_pem.strip()
+                  + "\n-----END PRIVATE KEY-----"
+              )
+          version = os.environ["VERSION"].strip()
+          bundle_id = os.environ["BUNDLE_ID"].strip()
+          build_number = os.environ["BUILD_NUMBER"].strip()
+
+          NOTES = {
+              "ar-SA": (
+                  "تم إصلاح الرجوع من صفحة الدفع حتى لا تظهر شاشة بيضاء.\n"
+                  "تحميل أسرع للكتالوج، مع دفع وإعادة محاولة أكثر موثوقية."
+              ),
+              "en-US": (
+                  "Fixed returning from payment so the app no longer shows a blank screen.\n"
+                  "Faster catalog loading, with more reliable checkout and retries."
+              ),
+          }
+          DEFAULT_NOTES = NOTES["en-US"]
+
+          def b64url(data: bytes) -> str:
+              return urlsafe_b64encode(data).rstrip(b"=").decode()
+
+          def make_token() -> str:
+              header = b64url(json.dumps({"alg": "ES256", "kid": key_id, "typ": "JWT"}).encode())
+              now = int(time.time())
+              payload = b64url(
+                  json.dumps(
+                      {
+                          "iss": issuer,
+                          "iat": now,
+                          "exp": now + 20 * 60,
+                          "aud": "appstoreconnect-v1",
+                      }
+                  ).encode()
+              )
+              signing_input = f"{header}.{payload}".encode()
+              key = serialization.load_pem_private_key(private_key_pem.encode(), password=None)
+              signature = key.sign(signing_input, ec.ECDSA(hashes.SHA256()))
+              r, s = decode_dss_signature(signature)
+              raw = r.to_bytes(32, "big") + s.to_bytes(32, "big")
+              return f"{header}.{payload}.{b64url(raw)}"
+
+          def api(method: str, path: str, body: dict | None = None):
+              url = path if path.startswith("http") else f"https://api.appstoreconnect.apple.com{path}"
+              data = None if body is None else json.dumps(body).encode()
+              req = urllib.request.Request(
+                  url,
+                  data=data,
+                  method=method,
+                  headers={
+                      "Authorization": f"Bearer {make_token()}",
+                      "Content-Type": "application/json",
+                      "Accept": "application/json",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req) as resp:
+                      raw = resp.read().decode()
+                      return resp.status, json.loads(raw) if raw else {}
+              except urllib.error.HTTPError as e:
+                  err = e.read().decode()
+                  try:
+                      parsed = json.loads(err) if err else {}
+                  except json.JSONDecodeError:
+                      parsed = {"raw": err}
+                  return e.code, parsed
+
+          q = urllib.parse.urlencode({"filter[bundleId]": bundle_id})
+          status, apps = api("GET", f"/v1/apps?{q}")
+          if status != 200 or not apps.get("data"):
+              raise SystemExit(f"App not found for {bundle_id}: {status} {apps}")
+          app_id = apps["data"][0]["id"]
+          print(f"App: {apps['data'][0]['attributes'].get('name')} ({app_id})")
+
+          q = urllib.parse.urlencode(
+              {"filter[platform]": "IOS", "filter[versionString]": version, "limit": "5"}
+          )
+          status, versions = api("GET", f"/v1/apps/{app_id}/appStoreVersions?{q}")
+          if status != 200 or not versions.get("data"):
+              raise SystemExit(f"Version {version} not found: {status} {versions}")
+          version_id = versions["data"][0]["id"]
+          version_state = versions["data"][0]["attributes"].get("appStoreState")
+          print(f"Version {version}: id={version_id} state={version_state}")
+
+          q = urllib.parse.urlencode(
+              {
+                  "filter[app]": app_id,
+                  "filter[version]": build_number,
+                  "filter[processingState]": "VALID",
+                  "include": "preReleaseVersion",
+                  "limit": "10",
+              }
+          )
+          status, builds = api("GET", f"/v1/builds?{q}")
+          if status != 200:
+              raise SystemExit(f"List builds failed: {status} {builds}")
+          included = {(i["type"], i["id"]): i for i in builds.get("included", [])}
+          chosen = None
+          for build in builds.get("data", []):
+              rel = build.get("relationships", {}).get("preReleaseVersion", {}).get("data")
+              mkt = None
+              if rel:
+                  prv = included.get((rel["type"], rel["id"]))
+                  mkt = (prv or {}).get("attributes", {}).get("version")
+              print(
+                  f"  candidate build={build['id']} marketing={mkt} "
+                  f"buildNumber={build['attributes'].get('version')} "
+                  f"encryption={build['attributes'].get('usesNonExemptEncryption')}"
+              )
+              if mkt == version and str(build["attributes"].get("version")) == build_number:
+                  chosen = build
+                  break
+          if not chosen:
+              raise SystemExit(f"No VALID build {version} ({build_number})")
+          build_id = chosen["id"]
+
+          if chosen["attributes"].get("usesNonExemptEncryption") is None:
+              status, patched = api(
+                  "PATCH",
+                  f"/v1/builds/{build_id}",
+                  {
+                      "data": {
+                          "type": "builds",
+                          "id": build_id,
+                          "attributes": {"usesNonExemptEncryption": False},
+                      }
+                  },
+              )
+              print(f"Set usesNonExemptEncryption=false: {status}")
+              if status not in (200, 204):
+                  print(patched)
+
+          status, linked = api(
+              "PATCH",
+              f"/v1/appStoreVersions/{version_id}/relationships/build",
+              {"data": {"type": "builds", "id": build_id}},
+          )
+          if status not in (200, 204):
+              raise SystemExit(f"Attach build failed: {status} {linked}")
+          print(f"Attached build {build_id}")
+
+          status, locs = api(
+              "GET", f"/v1/appStoreVersions/{version_id}/appStoreVersionLocalizations"
+          )
+          if status != 200:
+              raise SystemExit(f"List localizations failed: {status} {locs}")
+          for loc in locs.get("data", []):
+              locale = loc["attributes"].get("locale")
+              notes = NOTES.get(locale, DEFAULT_NOTES)
+              status, updated = api(
+                  "PATCH",
+                  f"/v1/appStoreVersionLocalizations/{loc['id']}",
+                  {
+                      "data": {
+                          "type": "appStoreVersionLocalizations",
+                          "id": loc["id"],
+                          "attributes": {"whatsNew": notes},
+                      }
+                  },
+              )
+              print(f"whatsNew {locale}: {status}")
+              if status not in (200, 204):
+                  raise SystemExit(updated)
+
+          status, existing = api(
+              "GET",
+              f"/v1/reviewSubmissions?filter[app]={app_id}&filter[platform]=IOS&limit=10",
+          )
+          submission_id = None
+          if status == 200:
+              for item in existing.get("data", []):
+                  state = item["attributes"].get("state")
+                  print(f"  existing submission {item['id']} state={state}")
+                  if state in ("READY_FOR_REVIEW", "WAITING_FOR_REVIEW", "IN_REVIEW"):
+                      submission_id = item["id"]
+                      break
+                  if state == "UNRESOLVED_ISSUES":
+                      submission_id = item["id"]
+
+          if not submission_id:
+              status, created = api(
+                  "POST",
+                  "/v1/reviewSubmissions",
+                  {
+                      "data": {
+                          "type": "reviewSubmissions",
+                          "attributes": {"platform": "IOS"},
+                          "relationships": {
+                              "app": {"data": {"type": "apps", "id": app_id}}
+                          },
+                      }
+                  },
+              )
+              if status not in (200, 201):
+                  raise SystemExit(f"Create review submission failed: {status} {created}")
+              submission_id = created["data"]["id"]
+              print(f"Created review submission {submission_id}")
+
+          status, items = api(
+              "GET", f"/v1/reviewSubmissions/{submission_id}/items"
+          )
+          already = False
+          if status == 200:
+              for item in items.get("data", []):
+                  rel = (
+                      item.get("relationships", {})
+                      .get("appStoreVersion", {})
+                      .get("data")
+                  )
+                  if rel and rel.get("id") == version_id:
+                      already = True
+                      print(f"Version already in submission item {item['id']}")
+          if not already:
+              status, added = api(
+                  "POST",
+                  "/v1/reviewSubmissionItems",
+                  {
+                      "data": {
+                          "type": "reviewSubmissionItems",
+                          "relationships": {
+                              "reviewSubmission": {
+                                  "data": {
+                                      "type": "reviewSubmissions",
+                                      "id": submission_id,
+                                  }
+                              },
+                              "appStoreVersion": {
+                                  "data": {
+                                      "type": "appStoreVersions",
+                                      "id": version_id,
+                                  }
+                              },
+                          },
+                      }
+                  },
+              )
+              if status not in (200, 201):
+                  raise SystemExit(f"Add review item failed: {status} {added}")
+              print(f"Added version to submission {submission_id}")
+
+          status, submitted = api(
+              "PATCH",
+              f"/v1/reviewSubmissions/{submission_id}",
+              {
+                  "data": {
+                      "type": "reviewSubmissions",
+                      "id": submission_id,
+                      "attributes": {"submitted": True},
+                  }
+              },
+          )
+          if status not in (200, 201):
+              raise SystemExit(f"Submit failed: {status} {submitted}")
+          state = submitted.get("data", {}).get("attributes", {}).get("state")
+          print(f"SUBMITTED: submission={submission_id} state={state}")
+
+          status, versions = api("GET", f"/v1/appStoreVersions/{version_id}")
+          if status == 200:
+              print(
+                  "Version state after submit:",
+                  versions["data"]["attributes"].get("appStoreState"),
+              )
+          PY
