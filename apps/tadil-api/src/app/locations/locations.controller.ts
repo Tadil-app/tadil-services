@@ -17,7 +17,9 @@ import {
   DisplayCityDTO,
   DisplayDistrictDTO,
   DisplayWaitlistEntryDTO,
+  UnservedDemandDTO,
 } from './dtos';
+import { buildUnservedDemand } from './unservedDemand';
 import { RequirePermissions } from '../auth/decorators/permissions.decorator';
 
 type Geometry = { type: string; coordinates: number[][][] };
@@ -107,6 +109,13 @@ export class LocationsController {
     });
 
     return cities.map((city) => mapCity(city, serviceableIds.has(city.id)));
+  }
+
+  @Get('unserved-demand')
+  @RequirePermissions('locations.read')
+  @ApiOkResponse({ type: UnservedDemandDTO })
+  async getUnservedDemand(): Promise<UnservedDemandDTO> {
+    return buildUnservedDemand(this._dataReader.queries);
   }
 
   @Get('cities/:cityId/coverage')
