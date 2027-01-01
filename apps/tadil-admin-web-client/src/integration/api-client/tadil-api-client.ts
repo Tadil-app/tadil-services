@@ -32,6 +32,7 @@ import type {
   DisplayDistrictDTO,
   DisplayBoundaryDTO,
   DisplayWaitlistEntryDTO,
+  UnservedDemandDTO,
   UpdateSectionDTO,
   ReorderSectionsDTO,
   DisplayOrderDetailsDto,
@@ -251,6 +252,21 @@ export class Api<
         path: `/api/locations/cities`,
         method: "GET",
         query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Locations
+     * @name LocationsControllerGetUnservedDemand
+     * @request GET:/api/locations/unserved-demand
+     */
+    locationsControllerGetUnservedDemand: (params: RequestParams = {}) =>
+      this.request<UnservedDemandDTO, any>({
+        path: `/api/locations/unserved-demand`,
+        method: "GET",
         format: "json",
         ...params,
       }),

@@ -14,6 +14,8 @@
       </div>
     </header>
 
+    <MarketsDemandWidget />
+
     <div class="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-7 space-y-4">
       <label class="form-label" for="market-search">
         {{ $t('markets.search') }}
@@ -121,6 +123,7 @@ import { onMounted, ref } from 'vue';
 import { MapPinned } from 'lucide-vue-next';
 import { useI18n } from 'vue-i18n';
 import { apiClient, type DisplayCityDTO, type DisplayWaitlistEntryDTO } from '@/integration';
+import MarketsDemandWidget from './MarketsDemandWidget.vue';
 
 const { t, locale } = useI18n();
 
