@@ -229,6 +229,11 @@ import {
   nativeGooglePayAvailable,
 } from '@/plugins/googlePay';
 import { moyasarFormMethods } from '@/plugins/moyasarForm.util';
+import { Capacitor } from '@capacitor/core';
+import {
+  moyasarCallbackUrl as buildMoyasarCallbackUrl,
+  moyasarLiveKeyRequiresHttps,
+} from '@/utils/moyasarCallback.util';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -365,18 +370,11 @@ async function openPaymentStep() {
   initMoyasar();
 }
 
-const IOS_PAYMENT_RETURN_URL =
-  'https://tadil-mobile-app-production-1db5.up.railway.app/payment-return.html';
-
 function moyasarCallbackUrl(): string {
-  const path = '/customer/checkout/verify';
-  const origin = window.location.origin;
-  // Moyasar only accepts an http(s) callback. The iPhone app runs on
-  // capacitor://localhost, which the form rejects before it is shown.
-  if (/^https?:\/\//i.test(origin)) {
-    return `${origin}${path}`;
-  }
-  return IOS_PAYMENT_RETURN_URL;
+  return buildMoyasarCallbackUrl({
+    origin: window.location.origin,
+    nativeApp: Capacitor.isNativePlatform(),
+  });
 }
 
 function initMoyasar() {
@@ -386,6 +384,20 @@ function initMoyasar() {
   if (!publishableKey || !/^pk_(test|live)_/.test(publishableKey)) {
     console.error(
       'VITE_MOYASAR_PUBLISHABLE_KEY is missing or invalid. Moyasar cannot render the payment form.'
+    );
+    paymentError.value = t('checkout.payment.unavailable');
+    return;
+  }
+
+  if (
+    moyasarLiveKeyRequiresHttps({
+      publishableKey,
+      protocol: window.location.protocol,
+    })
+  ) {
+    console.error(
+      'Moyasar live keys require HTTPS. Current origin:',
+      window.location.origin
     );
     paymentError.value = t('checkout.payment.unavailable');
     return;
