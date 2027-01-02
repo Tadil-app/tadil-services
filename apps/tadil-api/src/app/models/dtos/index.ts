@@ -1,5 +1,6 @@
 export * from './displayModel.dto';
 export * from './createModel.dto';
+export * from './createModelResponse.dto';
 export * from './updateModel.dto';
 export * from './displaySection.dto';
 export * from './addSection.dto';

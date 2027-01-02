@@ -13,6 +13,7 @@ import {
 import {
   ApiBody,
   ApiConsumes,
+  ApiCreatedResponse,
   ApiOkResponse,
   ApiParam,
   ApiTags,
@@ -34,6 +35,7 @@ import {
   UpdateSectionDTO,
   ReorderSectionsDTO,
   CreateModelDTO,
+  CreateModelResponseDTO,
   DisplayModelDTO,
   DisplayModelImageDTO,
   DisplaySectionDTO,
@@ -103,15 +105,17 @@ export class ModelsController {
   @Post('/create')
   @RequirePermissions('models.read', 'models.create')
   @ApiConsumes('multipart/form-data')
+  @ApiCreatedResponse({ type: CreateModelResponseDTO })
   @UseInterceptors(FilesInterceptor('files', undefined, fileUploadLocalPath))
   async createModel(
-    @UploadedFiles() files: Express.Multer.File[],
+    @UploadedFiles() files: Express.Multer.File[] | undefined,
     @Body() model: CreateModelDTO
-  ): Promise<void> {
+  ): Promise<CreateModelResponseDTO> {
+    const uploadedFiles = files ?? [];
     try {
       const newModelId = await this._createModelUseCase.execute(model);
       await Promise.all(
-        files.map(async (file) => {
+        uploadedFiles.map(async (file) => {
           const imageFile: ReadableFile = {
             path: file.path,
             mimetype: file.mimetype,
@@ -124,8 +128,9 @@ export class ModelsController {
           });
         })
       );
+      return { id: newModelId };
     } finally {
-      files.forEach((file) => {
+      uploadedFiles.forEach((file) => {
         cleanupLocalFile(file.path);
       });
     }
@@ -256,11 +261,12 @@ export class ModelsController {
   @UseInterceptors(FilesInterceptor('files', undefined, fileUploadLocalPath))
   async addModelImage(
     @Param('id') id: string,
-    @UploadedFiles() files: Express.Multer.File[]
+    @UploadedFiles() files: Express.Multer.File[] | undefined
   ): Promise<void> {
+    const uploadedFiles = files ?? [];
     try {
       await Promise.all(
-        files.map(async (file) => {
+        uploadedFiles.map(async (file) => {
           const imageFile: ReadableFile = {
             path: file.path,
             mimetype: file.mimetype,
@@ -274,7 +280,7 @@ export class ModelsController {
         })
       );
     } finally {
-      files.forEach((file) => {
+      uploadedFiles.forEach((file) => {
         cleanupLocalFile(file.path);
       });
     }

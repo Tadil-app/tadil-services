@@ -12,6 +12,7 @@
       accept=".jpg,.jpeg,.png,.svg"
       class="hidden"
       multiple
+      :disabled="isUploading"
       @change="handleFileInputChange"
     />
   </div>
@@ -19,11 +20,11 @@
 
 <script setup lang="ts">
 import { useToast } from "@/components";
-import { apiClient } from "@/integration";
 import { Plus } from "lucide-vue-next";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { can } from "@/auth";
+import { uploadModelImages } from "@/utils";
 
 const { t } = useI18n();
 const { openToast } = useToast();
@@ -36,29 +37,32 @@ const emit = defineEmits<{
   (e: "updated:model-images"): void;
 }>();
 
-const selectedFiles = ref<File[]>([]);
+const isUploading = ref(false);
 
 async function handleFileInputChange(event: Event) {
-  if (!can("models.update")) return;
+  if (!can("models.update") || isUploading.value) return;
   const target = event.target as HTMLInputElement;
   const files = Array.from(target.files ?? []);
-  selectedFiles.value = files;
-  if (selectedFiles.value.length < 1) {
+  target.value = "";
+  if (files.length < 1) {
     openToast(t("models.addNewModelModal.error.noFileSelected"));
+    return;
   }
+  isUploading.value = true;
   try {
-    await apiClient.modelsControllerAddModelImage(props.modelId, {
-      files: selectedFiles.value,
-    });
-    openToast(t("models.addNewModelModal.success"));
+    await uploadModelImages(props.modelId, files);
+    openToast(t("models.images.upload.success"));
     emit("updated:model-images");
   } catch (error: any) {
     openToast(
-      t("models.addNewModelModal.error"),
+      t("models.images.upload.error"),
       error.response?.data?.message || undefined,
       undefined,
       "destructive"
     );
+    emit("updated:model-images");
+  } finally {
+    isUploading.value = false;
   }
 }
 </script>

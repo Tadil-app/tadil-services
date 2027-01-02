@@ -4,7 +4,7 @@
 `tadil-admin-web-client` is a Vue 3-based administrative dashboard for managing the Tadil platform.
 
 ## Responsibilities
-- Managing the catalog of models, sections, alterations, and extras.
+- Managing the catalog of models, sections, alterations, and extras. Photo uploads are compressed in the browser, then sent one image per request. Unit tests: `npm run test:admin-web`.
 - Managing user roles (customers, tailors, couriers).
 - Approving or rejecting tailor/courier login requests.
 - Viewing platform-wide metrics and orders.
