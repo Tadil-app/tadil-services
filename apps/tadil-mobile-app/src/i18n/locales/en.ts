@@ -339,6 +339,9 @@ export const en = {
       title: "Select Delivery Address",
       empty: "You haven't added any addresses yet.",
       addInProfile: "Add Address in Profile",
+      zoneNotCovered:
+        "This address is outside the covered area. Choose an address in a district where Tadil has a tailor and a driver.",
+      createFailed: "Could not create the order. Please try again.",
     },
     orderInfo: {
       itemsTotal: "Items total:",
