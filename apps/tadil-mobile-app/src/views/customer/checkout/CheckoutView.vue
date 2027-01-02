@@ -47,7 +47,7 @@
                 ? 'border-primary'
                 : 'border-transparent'
             "
-            @click="selectedAddressId = address.id"
+            @click="selectAddress(address.id)"
           >
             <div class="flex items-center gap-3">
               <div
@@ -74,6 +74,12 @@
         </div>
 
         <div class="pt-10 space-y-3">
+          <p
+            v-if="addressError"
+            class="p-4 bg-danger/10 text-danger rounded-lg text-sm text-center"
+          >
+            {{ addressError }}
+          </p>
           <p
             v-if="paysCashOnDelivery"
             class="text-sm text-center text-muted-foreground"
@@ -207,6 +213,7 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router';
 import { Check, MapPin, ShoppingBag } from 'lucide-vue-next';
 import { isAppleReviewPhone } from '@/utils/appleReviewPhones';
 import { isCheckoutPaymentBypassEnabled } from '@/utils/checkoutPaymentBypass';
+import { isUncoveredZoneError } from '@/utils/checkoutOrderError.util';
 import { DisplayOrderDTO } from '@/integration/dtos';
 import { useI18n } from 'vue-i18n';
 import { Preferences } from '@capacitor/preferences';
@@ -246,6 +253,7 @@ const { cityName, districtName, streetName } = useLocalizedAddress();
 
 const step = ref<'address' | 'payment' | 'success'>('address');
 const selectedAddressId = ref<string>('');
+const addressError = ref('');
 const isProcessing = ref(false);
 const createdOrder = ref<DisplayOrderDTO | null>(null);
 const paymentError = ref('');
@@ -277,6 +285,7 @@ function resetCheckout() {
   step.value = 'address';
   createdOrder.value = null;
   paymentError.value = '';
+  addressError.value = '';
   applePayAvailable.value = false;
   applePayBusy.value = false;
   googlePayAvailable.value = false;
@@ -306,6 +315,11 @@ function goToProfile() {
 
 function goToOrders() {
   router.push('/customer/orders');
+}
+
+function selectAddress(addressId: string) {
+  selectedAddressId.value = addressId;
+  addressError.value = '';
 }
 
 async function proceedToPayment() {
@@ -346,9 +360,14 @@ async function proceedToPayment() {
     await openPaymentStep();
   } catch (error) {
     console.error('Failed to create order', error);
+    const uncovered = isUncoveredZoneError(error);
+    const message = uncovered
+      ? t('checkout.address.zoneNotCovered')
+      : t('checkout.address.createFailed');
+    addressError.value = message;
     const toast = await toastController.create({
-      message: 'Failed to create order. Please try again.',
-      duration: 2000,
+      message,
+      duration: uncovered ? 4500 : 2500,
       color: 'danger',
     });
     toast.present();
