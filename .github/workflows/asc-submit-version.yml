@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Marketing version (e.g. 1.0.19)
+        description: Marketing version (e.g. 1.0.20)
         required: true
-        default: "1.0.19"
+        default: "1.0.20"
       bundle_id:
         description: App Store Connect bundle ID
         required: true
@@ -14,7 +14,7 @@ on:
       build_number:
         description: CFBundleVersion to attach
         required: true
-        default: "20"
+        default: "21"
 
 jobs:
   submit:
@@ -59,12 +59,10 @@ jobs:
 
           NOTES = {
               "ar-SA": (
-                  "تم إصلاح الرجوع من صفحة الدفع حتى لا تظهر شاشة بيضاء.\n"
-                  "تحميل أسرع للكتالوج، مع دفع وإعادة محاولة أكثر موثوقية."
+                  "تم إصلاح نموذج الدفع حتى يظهر حقل البطاقة بشكل صحيح."
               ),
               "en-US": (
-                  "Fixed returning from payment so the app no longer shows a blank screen.\n"
-                  "Faster catalog loading, with more reliable checkout and retries."
+                  "Fixed checkout so the payment card form can appear."
               ),
           }
           DEFAULT_NOTES = NOTES["en-US"]

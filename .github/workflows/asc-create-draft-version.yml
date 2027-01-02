@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Marketing version (e.g. 1.0.9)
+        description: Marketing version (e.g. 1.0.20)
         required: true
-        default: "1.0.9"
+        default: "1.0.20"
       bundle_id:
         description: App Store Connect bundle ID
         required: true
