@@ -20,6 +20,7 @@ const publicRoutes = new Set([
   'AuthController.verifyMfa',
   'AuthController.resendMfa',
   'AuthController.accept',
+  'HealthController.check',
 ]);
 const authenticatedRoutes = new Set([
   'AuthController.me',
@@ -29,6 +30,7 @@ const authenticatedRoutes = new Set([
   'CatalogSortingController.updateSorting',
   'UsersSortingController.updateSorting',
   'OrdersController.getOrderRequestNotifications',
+  'HttpAlertController.report',
 ]);
 const failures: string[] = [];
 let count = 0;

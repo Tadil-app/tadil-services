@@ -20,6 +20,6 @@ import { CommonModule } from '../common/common.module';
     StaffPermissionsController,
   ],
   providers: [AuthService, StaffMailService, SessionGuard, PermissionsGuard],
-  exports: [AuthService, SessionGuard, PermissionsGuard],
+  exports: [AuthService, StaffMailService, SessionGuard, PermissionsGuard],
 })
 export class AuthModule {}

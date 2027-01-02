@@ -37,5 +37,8 @@ jobs:
       - name: Run admin model upload unit tests
         run: npm run test:admin-models
 
+      - name: Run admin HTTP alert unit tests
+        run: npm run test:admin-alerts
+
       - name: Run admin dashboard unit tests
         run: npm run test:admin-web

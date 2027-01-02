@@ -1,0 +1,8 @@
+$kind: collection
+name: Tadil Admin API
+description: Staff dashboard HTTP API. Session cookies and CSRF are required except for public health.
+auth:
+  type: noauth
+variables:
+  - key: admin_base_url
+    value: "http://localhost:4444/api"

@@ -13,6 +13,7 @@
     "test:mobile-app": "npm run test:unit --prefix apps/tadil-mobile-app -- --run",
     "test:mobile-api:functional": "node scripts/run-mobile-api-functional.mjs",
     "test:admin-models": "jest --config jest.admin-models.config.cjs --runInBand",
+    "test:admin-alerts": "jest --config jest.admin-alerts.config.cjs --runInBand",
     "test:admin-web": "vitest run --config apps/tadil-admin-web-client/vitest.config.ts",
     "test:admin-api:functional": "node scripts/test-admin-model-image-upload.mjs",
     "test:idempotency": "npm run db-generate && jest --config jest.idempotency.config.cjs --runInBand",

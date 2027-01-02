@@ -1,5 +1,6 @@
 import { Api } from "./tadil-api-client";
 import { clearAuth, refreshAuth, getCsrfToken } from "../../auth";
+import { adminHttpErrorReport } from "../../utils/httpErrorAlert.util";
 
 const apiInstance = new Api({
   baseURL: import.meta.env.VITE_TADIL_API_URL || "",
@@ -23,6 +24,13 @@ apiInstance.instance.interceptors.response.use(undefined, async (error) => {
   } else if (status === 403 && !request?._authRetry) {
     request._authRetry = true;
     await refreshAuth();
+  }
+  const report = adminHttpErrorReport(error);
+  if (report && request && !request._httpAlert) {
+    request._httpAlert = true;
+    void apiInstance.instance
+      .post("/api/ops/http-errors", report)
+      .catch(() => undefined);
   }
   return Promise.reject(error);
 });

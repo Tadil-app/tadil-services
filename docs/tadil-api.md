@@ -13,6 +13,7 @@
 - Fulfilling and rejecting payout requests from service providers.
 - Providing data to the admin web client for overall platform management.
 - **Health**: `GET /api/health` is public, checks the database, and returns `{ "status": "ok" }`.
+- **HTTP alerts**: the dashboard reports `413` and `5xx` responses to `POST /api/ops/http-errors`. The API also emails those statuses when it handles the failure itself. Recipients come from `ALERT_EMAIL`, otherwise the staff mailbox. The same status and path is emailed at most once per `ALERT_COOLDOWN_SECONDS` (15 minutes by default). Unit tests: `npm run test:admin-alerts`.
 
 ## Location
 `apps/tadil-api`

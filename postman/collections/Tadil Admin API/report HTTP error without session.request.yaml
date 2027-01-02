@@ -1,0 +1,22 @@
+$kind: http-request
+order: 1000
+method: POST
+url: "{{admin_base_url}}/ops/http-errors"
+headers:
+  Content-Type: application/json
+  Origin: http://localhost:4000
+body:
+  type: json
+  content: |-
+    {
+      "status": 413,
+      "method": "POST",
+      "path": "/api/models/147994f1-b9ac-47bc-a8e9-7d2371e22203/images/add"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('unsigned dashboard reports are rejected', () => {
+        pm.expect(pm.response.code).to.be.oneOf([401, 403]);
+      });

@@ -76,4 +76,24 @@ export class StaffMailService {
       );
     }
   }
+
+  /** Sends an operational alert. Failures are logged and do not throw. */
+  async sendOpsAlert(to: string, subject: string, text: string, html: string) {
+    const from =
+      process.env.STAFF_MAIL_FROM ||
+      process.env.STAFF_SMTP_USER ||
+      'noreply@localhost';
+    const transporter = this.getTransporter();
+    if (!transporter) {
+      this.logger.warn(`[ops-alert] ${subject}\n${text}`);
+      return false;
+    }
+    try {
+      await transporter.sendMail({ from, to, subject, text, html });
+      return true;
+    } catch (error) {
+      this.logger.error('Failed to send ops alert email', error as Error);
+      return false;
+    }
+  }
 }
