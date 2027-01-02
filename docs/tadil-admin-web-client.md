@@ -5,6 +5,7 @@
 
 ## Responsibilities
 - Managing the catalog of models, sections, alterations, and extras. Photo uploads are compressed in the browser, then sent one image per request. Unit tests: `npm run test:admin-web`.
+- Reporting dashboard `413` and `5xx` API responses so the admin API can email an alert.
 - Managing user roles (customers, tailors, couriers).
 - Approving or rejecting tailor/courier login requests.
 - Viewing platform-wide metrics and orders.

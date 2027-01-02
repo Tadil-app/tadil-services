@@ -12,6 +12,7 @@ import { HealthController } from './health.controller';
 import { CommonModule } from './common/common.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
+import { AlertsModule } from './alerts/alerts.module';
 import { SessionGuard } from './auth/guards/session.guard';
 import { PermissionsGuard } from './auth/guards/permissions.guard';
 import { CatalogSortingController } from './catalog-sorting.controller';
@@ -29,6 +30,7 @@ import { SettingsController } from './settings.controller';
     OrdersModule,
     LocationsModule,
     AuditModule,
+    AlertsModule,
   ],
   controllers: [AppController, HealthController, CatalogSortingController, SettingsController],
   providers: [
