@@ -6,9 +6,11 @@ const config: CapacitorConfig = {
   webDir: "dist",
   server: {
     allowNavigation: ["*"],
-    // LAN dev API is plain http://<pc-ip>:4445; https://localhost would block
-    // those calls as mixed content. Production builds use an https API anyway.
-    androidScheme: "http",
+    // Moyasar live keys refuse an http:// origin, which is what Android used
+    // with androidScheme "http". Production builds already call an https API.
+    // CapacitorHttp still carries native API calls if a local http endpoint
+    // remains. Payment returns use the hosted HTTPS page, not this origin.
+    androidScheme: "https",
   },
   plugins: {
     // Native HTTP avoids Android WebView CORS / mixed-content quirks that
