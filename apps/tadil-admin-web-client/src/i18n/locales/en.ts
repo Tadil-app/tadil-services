@@ -501,6 +501,10 @@ export const en = {
         success: "Image deleted successfully",
         error: "An error occurred while deleting the image",
       },
+      upload: {
+        success: "Image uploaded successfully",
+        error: "An error occurred while uploading the image",
+      },
     },
     sections: {
       title: "Sections",

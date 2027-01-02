@@ -5,7 +5,7 @@
 
 ## Responsibilities
 - Managing users (tailors, couriers, customers).
-- Managing models, sections, alterations, extras, and informations.
+- Managing models, sections, alterations, extras, and informations. `POST /api/models/create` returns `{ "id": "<modelId>" }` so the dashboard can attach photos afterwards. Unit tests: `npm run test:admin-models`. Functional upload checks: `npm run test:admin-api:functional`.
 - Handling login request approvals and rejections for tailors and couriers.
 - Monitoring all orders with status, tailor, and courier filtering.
 - Reviewing, per order, which tailors and couriers were asked and whether they accepted, refused, or did not react.

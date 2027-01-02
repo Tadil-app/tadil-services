@@ -11,6 +11,7 @@
 import type {
   DisplayModelDTO,
   CreateModelDTO,
+  CreateModelResponseDTO,
   AddSectionDTO,
   CreateAlterationDTO,
   DisplayAlterationDTO,
@@ -372,11 +373,12 @@ export class Api<
       data: CreateModelDTO,
       params: RequestParams = {},
     ) =>
-      this.request<void, any>({
+      this.request<CreateModelResponseDTO, any>({
         path: `/api/models/create`,
         method: "POST",
         body: data,
         type: ContentType.FormData,
+        format: "json",
         ...params,
       }),
 

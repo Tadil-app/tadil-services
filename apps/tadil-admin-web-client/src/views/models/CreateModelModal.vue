@@ -38,7 +38,7 @@
         <Button variant="outline" @click="closeModal">
           {{ $t("common.buttons.cancel") }}
         </Button>
-        <Button @click="createModel">
+        <Button :disabled="isSaving" @click="createModel">
           {{ $t("common.buttons.save") }}
         </Button>
       </div>
@@ -60,6 +60,7 @@ import { apiClient, type CreateModelDTO } from "@/integration";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { can } from "@/auth";
+import { uploadModelImages } from "@/utils";
 
 const { t } = useI18n();
 const { openToast } = useToast();
@@ -69,6 +70,7 @@ const emit = defineEmits<{
 }>();
 
 const isOpen = ref<boolean>();
+const isSaving = ref(false);
 
 const categoryOptions = computed(() => {
   return [
@@ -101,14 +103,41 @@ function validateCategory() {
 }
 const namesForm = ref<InstanceType<typeof MultiLanguageNameForm>>();
 
+function selectedFiles(): File[] {
+  const files = newModel.value.files;
+  if (!files) return [];
+  return Array.isArray(files) ? files : [files];
+}
+
 async function createModel() {
-  if (!can("models.create")) return;
+  if (!can("models.create") || isSaving.value) return;
   if (!namesForm.value) return;
   try {
     if (namesForm.value.validateForm() && validateCategory()) {
-      await apiClient.modelsControllerCreateModel({
-        ...newModel.value,
+      isSaving.value = true;
+      const files = selectedFiles();
+      const created = await apiClient.modelsControllerCreateModel({
+        englishName: newModel.value.englishName,
+        arabicName: newModel.value.arabicName,
+        hindiName: newModel.value.hindiName,
+        urduName: newModel.value.urduName,
+        bengaliName: newModel.value.bengaliName,
+        category: newModel.value.category,
+        files: [],
       });
+      try {
+        await uploadModelImages(created.data.id, files);
+      } catch (error: any) {
+        emit("created:model");
+        openToast(
+          t("models.images.upload.error"),
+          error.response?.data?.message || undefined,
+          undefined,
+          "destructive"
+        );
+        closeModal();
+        return;
+      }
       openToast(t("models.addNewModelModal.success"));
       emit("created:model");
       closeModal();
@@ -121,6 +150,8 @@ async function createModel() {
       undefined,
       "destructive"
     );
+  } finally {
+    isSaving.value = false;
   }
 }
 
